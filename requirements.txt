@@ -1,0 +1,11 @@
+duckdb>=1.1
+pandas>=2.0
+numpy>=1.26
+scipy>=1.11
+shapely>=2.0
+geopandas>=1.0
+libpysal>=4.10
+esda>=2.5
+statsmodels>=0.14
+pingouin>=0.5
+matplotlib>=3.8
