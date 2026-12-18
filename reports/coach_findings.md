@@ -16,10 +16,11 @@ When the pass travels 15 ft or more across to a shooter between the dots, he is 
 - Set before the shooter even has the puck: 29% vs 71% (p < 0.001).
 - Time set before the shot: 0.04 s on long passes vs 0.40 s (difference 0.37 s, CI 0.19 to 0.52, p = 0.001). Every extra foot the pass travels across takes 0.027 s off his set time (CI 0.015 to 0.039, with one-timers held fixed).
 - It happens on one-timers (43% vs 86% set, p = 0.009) and to a lesser degree on catch-and-shoot (50% vs 79%, p = 0.08).
+- The long-pass misses come two ways: still sliding when the puck leaves (8 reps) or stopped but past the line (7, six of them toward the far post). On shorter passes he is still moving on only 1 rep, so speed to the spot is a long-pass problem and stopping on the line is an every-pass problem (finding 2).
 - The hot spot map puts 18 reps in a significant "pass beats him" cluster, 17 of them in the inner slot on both sides (13 to 26 ft out). He was set before the catch on 22% of those.
 - The effect shows up in odd and even shots separately (28 and 47 points) and under every threshold we tried (29 to 44 points).
 
-Shots to watch: S0003 (glove side, 13 ft, still sliding at 3.4 ft/s when the puck leaves, 490 in² given away), S0025 (one-timer from the inner slot, 2.2 degrees off, 225 in²), S0043 (blocker side, two pushes, still not set 0.18 s after the release, 170 in²).
+Shots to watch (from `clips_still_moving` in `sql/02_coach.sql`): S0003 (glove side, 13 ft, still sliding at 3.4 ft/s when the puck leaves, 490 in² given away), S0078 (blocker side, one-timer from the inner slot after a 17 ft pass, 142 in²), S0060 (blocker side, one-timer from 25 ft after a 19 ft pass, 120 in²).
 
 Drill: corner-to-slot T-push. Passer below the goal line, shooter between the dots 18 to 22 ft out. He starts sealed on the post. On the pass, eyes to the shooter's stick, one T-push to the top of the crease on the shooter's line, and stop before the puck gets there. Alternate sides and add one-timers once he wins most reps. Score it as set before the catch: the target is 7 of 10, against 29% on these passes in this session.
 
@@ -34,7 +35,7 @@ His depth holds up. The net he leaks comes from where he stops relative to the p
 - One degree at the puck is about 4 in of hip position for a typical shot in this drill.
 - Depth: on average he stops 0.5 ft short of the deepest spot that still keeps his skates in the crease.
 
-Shots to watch: S0003 (7.3 degrees off), S0022 (2.8 degrees off, the hardest save of the session), S0007 (set early but 1 degree past the line from 30 ft out, 293 in²).
+Shots to watch (from `clips_over_slide`): S0022 (glove side, 2.8 degrees and 9.5 in past the line, 366 in², the hardest save of the session), S0025 (one-timer from the inner slot, 2.2 degrees past, 225 in²), S0065 (blocker side, inner slot, 2.0 degrees past, 155 in²).
 
 Drill: angle line work with a hard stop. Lay a tape or laser line from a shooter spot to the centre of the net, starting with spots in the inner slot. He pushes from the post and has to stop with his belly button on the line, driving the lead edge into the ice so the push doesn't carry him past it. Film from behind the net. The standard is within 1 degree, about 4 in at the hips, and no misses on the far-post side.
 
@@ -46,7 +47,7 @@ For the same look, he stops about 10 in closer to his goal line on the blocker s
 - Against his own usual spot for that look, sitting back on the blocker side gives away 38 in² per shot, while playing out on the glove side saves him 29 in². The difference is 67 in² per shot (CI 40 to 92, p < 0.001).
 - It is a step between the two sides, not a slide over the practice: within each side his depth doesn't trend (glove side +0.07 ft per 10 shots, p = 0.36; blocker side -0.10 ft per 10 shots, p = 0.20).
 
-Shots to watch: S0068 (blocker side, 25 ft, 1.3 ft deeper than his usual spot, 130 in² from depth alone), S0069 (1.3 ft deep and late on the pass), S0080 (0.8 ft deep from 20 ft).
+Shots to watch (from `clips_blocker_deep`): S0068 (blocker side, 25 ft, 1.3 ft deeper than his usual spot, 130 in² from depth alone), S0070 (28 ft, 1.7 ft deeper than usual, 125 in²), S0069 (1.3 ft deep and late on the pass, 120 in²).
 
 Drill: mirror pushes. Same corner-to-slot pass, alternating sides every rep, with a depth dot at his glove-side stopping spot for that shooter. On the blocker side he pushes all the way to the dot and holds it. Film from behind the net and compare the stop points side by side.
 

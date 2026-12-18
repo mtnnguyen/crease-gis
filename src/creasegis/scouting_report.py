@@ -5,8 +5,9 @@ Writes reports/scouting_report.html and, if Playwright is installed,
 reports/scouting_report.pdf (US Letter, one page).
 
 Every number is computed from data/derived/shot_report.csv and
-reports/methods/finding_tests.csv. The priorities and drills are written for
-this goalie from reports/coach_findings.md.
+reports/methods/finding_tests.csv, and the clip lists come from the coach views
+in sql/02_coach.sql. The priorities and drills are written for this goalie from
+reports/coach_findings.md.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import pandas as pd
 
 from .coach_figures import draw_rink
 from .load import REPO_ROOT
+from .warehouse import add_derived, connect
 
 DERIVED = REPO_ROOT / "data" / "derived"
 REPORTS = REPO_ROOT / "reports"
@@ -27,6 +29,25 @@ HOT, COLD, NS = "#d4510f", "#1f5f9e", "#c3ccd6"
 
 def _test(t: pd.DataFrame, measure: str) -> pd.Series:
     return t[t.measure == measure].iloc[0]
+
+
+def sql_numbers() -> dict:
+    """Clip lists and failure modes from the coach views in DuckDB."""
+    con = connect()
+    add_derived(con)
+    short = lambda view: ", ".join(r[0].split("_")[-1]
+                                   for r in con.execute(f"SELECT shot_id FROM {view} LIMIT 3").fetchall())
+    ps = con.execute("SELECT * FROM pass_summary").df().set_index("pass")
+    out = {
+        "clips_moving": short("clips_still_moving"),
+        "clips_slide": short("clips_over_slide"),
+        "clips_deep": short("clips_blocker_deep"),
+        "wide_moving": int(ps.loc["15+ ft across", "still_moving"]),
+        "wide_off": int(ps.loc["15+ ft across", "off_angle"]),
+        "short_moving": int(ps.loc["under 15 ft", "still_moving"]),
+    }
+    con.close()
+    return out
 
 
 def numbers() -> dict:
@@ -74,6 +95,7 @@ def numbers() -> dict:
         "square_med": d.square_off_deg.abs().median(),
         "late_cluster": int((d.late_s_cluster == "hot").sum()),
         "late_cluster_inner": int(((d.late_s_cluster == "hot") & (d.rink_zone == "inner slot")).sum()),
+        **sql_numbers(),
     }
 
 
@@ -186,10 +208,11 @@ def html(n: dict) -> str:
       <li>
         <h3>Beat the long pass into the slot</h3>
         <p>On passes 15 ft or more across he is set at the release on {pct(n['wide_set'])} of reps ({n['n_wide']} reps),
-        against {pct(n['short_set'])} on shorter passes (p = {n['wide_p']:.3f}). Every extra foot of pass takes
-        {n['per_ft']:.3f} s off his time to get set. When the pass beats him he gives away {n['late_gap']:.0f} in² of net,
-        against {n['set_gap']:.0f} in² when he's set, and has {n['rm_late']:.2f} s to react on shots on net instead of {n['rm_set']:.2f} s.</p>
-        <p class="meta"><b>Watch:</b> S0003, S0025, S0043. <b>Drill:</b> corner-to-slot T-push. Shooter between the dots
+        against {pct(n['short_set'])} on shorter passes (p = {n['wide_p']:.3f}). Those misses split between still sliding
+        at the release ({n['wide_moving']}) and stopping past the line ({n['wide_off']}); on shorter passes he is still
+        moving on only {n['short_moving']}. Late reps give away {n['late_gap']:.0f} in² against {n['set_gap']:.0f} in²
+        when he's set, with {n['rm_late']:.2f} s to react instead of {n['rm_set']:.2f} s.</p>
+        <p class="meta"><b>Watch:</b> {n['clips_moving']}. <b>Drill:</b> corner-to-slot T-push. Shooter between the dots
         18 to 22 ft out, goalie sealed on the post. One push to the shooter's line, stopped before the puck arrives.
         Target: set before the catch on 7 of 10.</p>
       </li>
@@ -199,7 +222,7 @@ def html(n: dict) -> str:
         the far post on average (95% CI {n['slide_lo']:.1f} to {n['slide_hi']:.1f} in), and {n['big_far']} of his
         {n['big_n']} reps more than 1 degree off went past it on the far-post side. Within half a degree costs almost
         nothing; past 2 degrees costs about 270 in².</p>
-        <p class="meta"><b>Watch:</b> S0022, S0012, S0007. <b>Drill:</b> angle line with a hard stop. Tape or laser line
+        <p class="meta"><b>Watch:</b> {n['clips_slide']}. <b>Drill:</b> angle line with a hard stop. Tape or laser line
         from a shooter spot to the centre of the net; stop with the belly button on the line and the lead edge
         driven in. Standard: within 1 degree, about 4 in at the hips.</p>
       </li>
@@ -207,7 +230,7 @@ def html(n: dict) -> str:
         <h3>Match his depth on the blocker side</h3>
         <p>For the same look he plays {n['depth_in']:.0f} in closer to his goal line on the blocker side, and sitting back
         there costs him {n['depth_cost']:.0f} in² per shot against his own usual spot.</p>
-        <p class="meta"><b>Watch:</b> S0068, S0069, S0080. <b>Drill:</b> mirror pushes, alternating sides, with a depth
+        <p class="meta"><b>Watch:</b> {n['clips_deep']}. <b>Drill:</b> mirror pushes, alternating sides, with a depth
         dot at his glove-side stopping spot. Side and first half of practice are the same thing in this session,
         so recheck with alternating sides.</p>
       </li>

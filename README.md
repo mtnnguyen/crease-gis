@@ -25,7 +25,7 @@ The drills, example shots and every test are in [reports/coach_findings.md](repo
 - **Getis-Ord Gi\* hot spots.** The same hot-spot statistic used for crime and disease maps, applied to shooter release points, finds where on the ice he is consistently late or exposed.
 - **Isochrones (Reaction Margin).** Travel-time zones in the save plane, from his own measured movement speeds, give how much time he had to spare on each shot. [reachability.md](reports/methods/reachability.md)
 - **Tracking quality, readiness and fatigue.** Glitch frames are flagged from body segments that should stay a constant length. There is no sign of fatigue once shot side and shot mix are accounted for. [stats.md](reports/methods/stats.md)
-- **SQL warehouse.** Shots, frames and joints are loaded into DuckDB with views for goalie centre, stance, release snapshots and segment lengths ([sql/](sql/)).
+- **SQL warehouse.** Shots, frames and joints are loaded into DuckDB with views for goalie centre, stance, release snapshots and segment lengths ([01_views.sql](sql/01_views.sql)). The per-shot results load into the same database, and coach views on them ([02_coach.sql](sql/02_coach.sql)) give the set rate by pass width, how each rep ended (set, still moving or stopped off the line) and the clip lists in the scouting report.
 
 ## Run it
 
