@@ -23,7 +23,7 @@ Sides follow the existing tables: `shooter_side` is from the shooter's point of 
 
 ## Positioning Gap (positioning.py)
 
-The ghost is his own release pose moved onto the puck-to-net-centre line, turned square to the puck and set at his usual depth for that look.
+The ghost is his own release pose moved onto the puck-to-net-centre line and set at his usual depth for that look, keeping his stance and the way he faces.
 
 | Column | Unit | Meaning |
 |---|---|---|
@@ -31,7 +31,7 @@ The ghost is his own release pose moved onto the puck-to-net-centre line, turned
 | exposed_ideal_pct | % | Net the shooter could see past the ghost |
 | gap_pct | % | Positioning Gap = exposed_actual_pct - exposed_ideal_pct. Positive = net given away by position |
 | gap_in2 | in² | Same gap in square inches |
-| gap_angle_pct, gap_square_pct, gap_depth_pct | % | Shapley split of gap_pct. The three always add up to gap_pct. Negative = that part of his position covers more than the ghost would |
+| gap_angle_pct, gap_depth_pct | % | Shapley split of gap_pct. The two always add up to gap_pct. Negative = that part of his position covers more than the ghost would |
 | gap_near_low_in2, gap_near_high_in2, gap_far_low_in2, gap_far_high_in2 | in² | Where on the net the gap opens, by quadrant from the shooter's view. Near = the shooter's side (short side). High/low split at 2 ft. The four add up to gap_in2 |
 | angle_off_deg | deg | How far off the puck line his hips are, as an angle at the puck. 1 deg is about 4 in of hip position for a typical shot |
 | angle_offset_short_ft | ft | Signed distance of his hips from the puck line. + = toward the short-side post, - = toward the far post |

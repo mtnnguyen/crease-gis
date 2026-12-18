@@ -39,7 +39,7 @@ function boxScore() {
     cols.push(['Net given away, avg', `${in2} in²`, 'Extra net the shooter could see compared with him exactly on the angle line at his usual depth, same stance. The whole net is 3,456 in².']);
   }
   if (has(S, 'btp')) cols.push(['Beat the pass, median', fmt('btp', median(values(S, 'btp'))), METRICS.btp.help]);
-  if (has(S, 'reaction')) cols.push(['Time to spare, median', fmt('reaction', median(values(S, 'reaction'))), METRICS.reaction.help]);
+  if (has(S, 'reaction')) cols.push(['Time to spare, median (all shots)', fmt('reaction', median(values(S, 'reaction'))), METRICS.reaction.help]);
   const head = $('boxscore').tHead.rows[0];
   const body = $('boxscore').tBodies[0].rows[0];
   head.replaceChildren();

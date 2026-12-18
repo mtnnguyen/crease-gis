@@ -65,7 +65,6 @@ def numbers() -> dict:
     boot = [np.mean([rng.choice(x, len(x)).mean() for x in sides]) for _ in range(2000)]
     big = d.angle_off_deg > 1
 
-    on_net = d.on_net.astype(bool)
     depth = _test(t, "depth_line_ft, glove side (OLS, distance and angle held fixed)")
     depth_cost = _test(t, "gap_depth_pct: blocker side vs glove side")
     return {
@@ -78,18 +77,15 @@ def numbers() -> dict:
         "per_ft": -_test(t, "btp_margin_s per ft of pass width (OLS, one-timer held fixed)")["diff"],
         "gap_in2": d.gap_in2.mean(),
         "angle_in2": (d.gap_angle_pct / 100 * NET_IN2).mean(),
-        "late_gap": d.gap_in2[~set_].mean(),
+        "moving_gap": d.gap_in2[d.not_set_reason == "still moving"].mean(),
         "set_gap": d.gap_in2[set_].mean(),
-        "late_p": _test(t, "gap_in2: not set vs set at release").p,
-        "rm_late": d.reaction_margin_s[on_net & ~set_].mean(),
-        "rm_set": d.reaction_margin_s[on_net & set_].mean(),
         "slide_in": np.mean([x.mean() for x in sides]),
         "slide_lo": np.percentile(boot, 2.5),
         "slide_hi": np.percentile(boot, 97.5),
         "big_n": int(big.sum()),
         "big_far": int((big & (far > 0)).sum()),
         "depth_in": depth["diff"] * 12,
-        "depth_cost": depth_cost.mean_group / 100 * NET_IN2,
+        "side_cost": depth_cost["diff"] / 100 * NET_IN2,
         "move_eff": d.move_efficiency.mean(),
         "single_push": int((d.n_pushes == 1).sum()),
         "square_med": d.square_off_deg.abs().median(),
@@ -210,15 +206,15 @@ def html(n: dict) -> str:
         <p>On passes 15 ft or more across he is set at the release on {pct(n['wide_set'])} of reps ({n['n_wide']} reps),
         against {pct(n['short_set'])} on shorter passes (p = {n['wide_p']:.3f}). Those misses split between still sliding
         at the release ({n['wide_moving']}) and stopping past the line ({n['wide_off']}); on shorter passes he is still
-        moving on only {n['short_moving']}. Late reps give away {n['late_gap']:.0f} in² against {n['set_gap']:.0f} in²
-        when he's set, with {n['rm_late']:.2f} s to react instead of {n['rm_set']:.2f} s.</p>
+        moving on only {n['short_moving']}. Still sliding at the release, he gives away {n['moving_gap']:.0f} in² of net
+        against {n['set_gap']:.0f} in² when he's set.</p>
         <p class="meta"><b>Watch:</b> {n['clips_moving']}. <b>Drill:</b> corner-to-slot T-push. Shooter between the dots
         18 to 22 ft out, goalie sealed on the post. One push to the shooter's line, stopped before the puck arrives.
         Target: set before the catch on 7 of 10.</p>
       </li>
       <li>
         <h3>Stop on the line: he over-slides</h3>
-        <p>Almost all the net he gives away comes from the angle. He stops {n['slide_in']:.1f} in past the line toward
+        <p>Against his usual depth, almost all the net he gives away comes from the angle. He stops {n['slide_in']:.1f} in past the line toward
         the far post on average (95% CI {n['slide_lo']:.1f} to {n['slide_hi']:.1f} in), and {n['big_far']} of his
         {n['big_n']} reps more than 1 degree off went past it on the far-post side. Within half a degree costs almost
         nothing; past 2 degrees costs about 270 in².</p>
@@ -228,8 +224,8 @@ def html(n: dict) -> str:
       </li>
       <li>
         <h3>Match his depth on the blocker side</h3>
-        <p>For the same look he plays {n['depth_in']:.0f} in closer to his goal line on the blocker side, and sitting back
-        there costs him {n['depth_cost']:.0f} in² per shot against his own usual spot.</p>
+        <p>For the same look he plays {n['depth_in']:.0f} in closer to his goal line on the blocker side, and
+        the difference is worth {n['side_cost']:.0f} in² of net per shot.</p>
         <p class="meta"><b>Watch:</b> {n['clips_deep']}. <b>Drill:</b> mirror pushes, alternating sides, with a depth
         dot at his glove-side stopping spot. Side and first half of practice are the same thing in this session,
         so recheck with alternating sides.</p>

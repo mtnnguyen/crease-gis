@@ -10,10 +10,10 @@ Every shot in the data is the same play: the puck starts below the goal line, go
 
 One practice (6 Aug 2026), 73 shots with a clean release.
 
-1. **He loses the long pass into the slot.** On passes 15 ft or more across he is set at the release on 46% of reps, against 82% on shorter passes (p = 0.003). Each extra foot of pass width takes 0.027 s off his time to get set.
-2. **When he gives away net, it is the angle, and he over-slides.** He gives away 47 in² of net per shot compared with being exactly on the angle line, 44 in² of it from the angle. He stops 1.8 in past the line toward the far post on average, and 14 of his 17 reps more than 1 degree off went past it on that side.
+1. **He loses the long pass into the slot.** On passes 15 ft or more across he is set at the release on 46% of reps, against 82% on shorter passes (p = 0.003). Each extra foot of pass width cuts his Beat the Pass margin by 0.027 s; most long passes also end in the inner slot, so the two go together.
+2. **When he gives away net, it is the angle, and he over-slides.** He gives away 47 in² of net per shot compared with being exactly on the angle line at his usual depth, 44 in² of it from the angle. He stops 1.8 in past the line toward the far post on average, and 14 of his 17 reps more than 1 degree off went past it on that side.
 3. **He sits deeper on his blocker side.** For the same look he plays about 10 in closer to his goal line on the blocker side than on the glove side.
-4. **Being late costs him.** When the pass beats him he gives away 113 in² of net against 17 in² when he's set, and has 0.15 s to react on shots on net instead of 0.22 s.
+4. **Being late costs him net.** On the 9 reps where he was still sliding at the release he gave away 132 in² of net, against 17 in² when set. He also has less time to react on shots on net (0.15 s vs 0.22 s), though about half of that gap is because late reps are closer shots.
 
 The drills, example shots and every test are in [reports/coach_findings.md](reports/coach_findings.md). The one-page version for a coach is [reports/scouting_report.pdf](reports/scouting_report.pdf).
 
@@ -25,6 +25,7 @@ The drills, example shots and every test are in [reports/coach_findings.md](repo
 - **Getis-Ord Gi\* hot spots.** The same hot-spot statistic used for crime and disease maps, applied to shooter release points, finds where on the ice he is consistently late or exposed.
 - **Isochrones (Reaction Margin).** Travel-time zones in the save plane, from his own measured movement speeds, give how much time he had to spare on each shot. [reachability.md](reports/methods/reachability.md)
 - **Tracking quality, readiness and fatigue.** Glitch frames are flagged from body segments that should stay a constant length. There is no sign of fatigue once shot side and shot mix are accounted for. [stats.md](reports/methods/stats.md)
+- **Robustness.** An independent review's checks are in [robustness.py](src/creasegis/robustness.py): the shot-line validation, shot distance behind findings 1 and 4, depth against a fixed standard, the over-slide under a tracking offset, Gi* with false-discovery-rate correction, release-frame stability and whether the ideal spot was reachable (it was, on every rep). Results: `reports/methods/robustness.csv`.
 - **SQL warehouse.** Shots, frames and joints are loaded into DuckDB with views for goalie centre, stance, release snapshots and segment lengths ([01_views.sql](sql/01_views.sql)). The per-shot results load into the same database, and coach views on them ([02_coach.sql](sql/02_coach.sql)) give the set rate by pass width, how each rep ended (set, still moving or stopped off the line) and the clip lists in the scouting report.
 
 ## Run it
