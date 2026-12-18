@@ -14,10 +14,12 @@ When the pass travels 15 ft or more across to a shooter between the dots, he is 
 
 - Set at release: 46% on long passes (n = 28) vs 82% on shorter ones (n = 45). Difference 36 points (95% CI 13 to 59), p = 0.003.
 - Set before the shooter even has the puck: 29% vs 71% (p < 0.001).
-- Time set before the shot: 0.04 s on long passes vs 0.40 s (difference 0.37 s, CI 0.19 to 0.52, p = 0.001). Every extra foot the pass travels across takes 0.027 s off his set time (CI 0.015 to 0.039, with one-timers held fixed).
+- Time set before the shot: 0.04 s on long passes vs 0.40 s (difference 0.37 s, CI 0.19 to 0.52, p = 0.001). Every extra foot the pass travels across cuts his Beat the Pass margin by 0.027 s (CI 0.015 to 0.039, with one-timers held fixed).
 - It happens on one-timers (43% vs 86% set, p = 0.009) and to a lesser degree on catch-and-shoot (50% vs 79%, p = 0.08).
-- The long-pass misses come two ways: still sliding when the puck leaves (8 reps) or stopped but past the line (7, six of them toward the far post). On shorter passes he is still moving on only 1 rep, so speed to the spot is a long-pass problem and stopping on the line is an every-pass problem (finding 2).
-- The hot spot map puts 18 reps in a significant "pass beats him" cluster, 17 of them in the inner slot on both sides (13 to 26 ft out). He was set before the catch on 22% of those.
+- The long-pass misses come two ways: still sliding when the puck leaves (8 reps) or stopped off the line (7, six of them past it toward the far post). On shorter passes he is still moving on only 1 rep, so speed to the spot is a long-pass problem and stopping on the line is an every-pass problem (finding 2).
+- The hot spot map puts 18 reps in a significant "pass beats him" cluster (one-sided p < 0.05; 17 of the 18 survive a false-discovery-rate correction), 17 of them in the inner slot on both sides (13 to 26 ft out). He was set before the catch on 22% of those. All 18 are long passes, so the map shows where this finding happens rather than adding a separate one.
+- Pass width and shot location move together in this drill: 21 of the 28 long passes end in the inner slot, against 3 of the 45 shorter ones. With shot distance held fixed, the margin slope falls to 0.011 s per ft (p = 0.06), so read this as passes into the inner slot, not width alone.
+- The gap is clearest on the glove side (38% vs 88% set, p = 0.003) and smaller on the blocker side (53% vs 75%, p = 0.28). It holds for any cut-off from 12 to 18 ft (23 to 39 points, all p < 0.05).
 - The effect shows up in odd and even shots separately (28 and 47 points) and under every threshold we tried (29 to 44 points).
 
 Shots to watch (from `clips_still_moving` in `sql/02_coach.sql`): S0003 (glove side, 13 ft, still sliding at 3.4 ft/s when the puck leaves, 490 in² given away), S0078 (blocker side, one-timer from the inner slot after a 17 ft pass, 142 in²), S0060 (blocker side, one-timer from 25 ft after a 19 ft pass, 120 in²).
@@ -26,12 +28,13 @@ Drill: corner-to-slot T-push. Passer below the goal line, shooter between the do
 
 ## 2. When he gives away net, it is the angle, and he over-slides
 
-His depth holds up. The net he leaks comes from where he stops relative to the puck line, and when he misses the line he almost always slides past it toward the far post.
+Against his own usual depth, the net he leaks comes from where he stops relative to the puck line, and when he misses the line he almost always slides past it toward the far post.
 
-- Average per shot: he gives away 47 in² (CI 20 to 74). The angle accounts for 44 in² of it (CI 17 to 74) and depth for 3 in² (CI minus 13 to 19).
+- Average per shot: he gives away 47 in² (CI 20 to 74). The angle accounts for 44 in² of it (CI 17 to 74) and depth for 3 in² (CI minus 13 to 19). Depth is judged against his own average here, so its part sits near zero by construction; against a fixed top-of-crease standard, depth adds 32 in² per shot.
 - Being a little off is free and being a lot off is expensive. Within 0.5 degrees (27 reps) the angle part is about 0. At 0.5 to 1 degree (29 reps) it is 13 in² (median). At 1 to 2 degrees (12 reps) it is 92 in², and past 2 degrees (5 reps) it is 271 in².
 - The 17 reps that were more than 1 degree off produced 66% of all the net he gave away on the angle.
-- He over-slides: on average his hips stop 1.8 in past the line toward the far post (CI 1.1 to 2.5 in, both sides weighted equally). Of the 17 reps more than 1 degree off, 14 went past the line toward the far post. It is larger on long passes (2.3 in) than short ones (1.5 in).
+- He over-slides: on average his hips stop 1.8 in past the line toward the far post (CI 1.1 to 2.5 in, both sides weighted equally). Of the 17 reps more than 1 degree off, 14 went past the line toward the far post. Ten of those 14 are on the glove side, where a tracking offset could matter (finding 3); with the offset removed, 16 of 19 still go past toward the far post. It is larger on long passes (2.4 in) than short ones (1.5 in).
+- The ideal spot was within reach on every rep: the hip speed it needed from where he started averaged 2.1 ft/s (max 6.1), under his top speed of 6.4 ft/s. The net he gives away comes from where he stops, not from how fast he can move.
 - One degree at the puck is about 4 in of hip position for a typical shot in this drill.
 - Depth: on average he stops 0.5 ft short of the deepest spot that still keeps his skates in the crease.
 
@@ -44,7 +47,7 @@ Drill: angle line work with a hard stop. Lay a tape or laser line from a shooter
 For the same look, he stops about 10 in closer to his goal line on the blocker side than on the glove side, and it costs him net.
 
 - Depth along the puck line, with shot distance and angle held fixed: 0.82 ft further out on the glove side (CI 0.54 to 1.09, p < 0.001).
-- Against his own usual spot for that look, sitting back on the blocker side gives away 38 in² per shot, while playing out on the glove side saves him 29 in². The difference is 67 in² per shot (CI 40 to 92, p < 0.001).
+- The side difference is worth 67 in² of net per shot (CI 40 to 92, p < 0.001).
 - It is a step between the two sides, not a slide over the practice: within each side his depth doesn't trend (glove side +0.07 ft per 10 shots, p = 0.36; blocker side -0.10 ft per 10 shots, p = 0.20).
 
 Shots to watch (from `clips_blocker_deep`): S0068 (blocker side, 25 ft, 1.3 ft deeper than his usual spot, 130 in² from depth alone), S0070 (28 ft, 1.7 ft deeper than usual, 125 in²), S0069 (1.3 ft deep and late on the pass, 120 in²).
@@ -55,12 +58,13 @@ Read this one with care. Glove-side shots were shots 1 to 41 and blocker-side sh
 
 What we left out: the raw numbers also say he over-slides more on the glove side (3 in vs 0.5 in). We don't count that. The puck and the goalie are tracked by two separate systems, and if they were out of line by about 1.2 in across the ice, they would produce exactly this pattern. Where his skates seal each post puts the net centre within about an inch of where we assume (+0.4 in, CI -0.6 to 1.2 in), which can't rule it out. The over-slide in finding 2 is measured with both sides weighted equally, so it isn't affected.
 
-## 4. Being late costs him reaction time
+## 4. Being late costs him net, and some reaction time
 
-When the pass beats him, the save gets harder, and this does not depend on how we define "set".
+When the pass beats him he gives away more net. Part of the reaction-time cost is that late reps are closer shots.
 
-- On-net shots: 0.15 s of Reaction Margin when he was not set at release vs 0.22 s when he was (difference 0.07 s, CI 0.02 to 0.13, p = 0.003; 14 vs 25 shots). Reaction Margin comes from the reachability model (where his pads, hands and body were vs where the puck went), so it is separate from the set rule.
-- Net given away at release: 113 in² when not set vs 17 in² when set (difference 96 in², CI 34 to 160, p = 0.002). Part of this is built in, because "not set" usually means "not on the line yet" (14 of the 23 late reps).
+- Still sliding at the release (9 reps, defined by speed alone, so the angle rule plays no part): 132 in² of net given away vs 17 in² when set (p = 0.002).
+- On-net shots: 0.15 s of Reaction Margin when he was not set vs 0.22 s when he was (difference 0.07 s, CI 0.03 to 0.12, p = 0.003; 14 vs 25 shots). Late reps are closer shots, though, and the puck arrives 0.03 s sooner (p = 0.03). With puck travel time held fixed the gap is 0.04 s (CI minus 0.01 to 0.09, p = 0.12), and with distance and speed held fixed 0.05 s (p = 0.05).
+- All late reps: 113 in² vs 17 in² (difference 96 in², CI 34 to 160, p = 0.002). Part of this is built in, because "not set" usually means "not on the line yet" (14 of the 23 late reps), which is why the still-sliding comparison is the cleaner one.
 - On on-net shots, the shot line went at open net 57% of the time when he was not set vs 24% when he was (Fisher p = 0.08, 39 shots). This is a lead worth following with more data and is not proven.
 - The hardest save of the session, S0022 (0.001 s to spare), was a long pass he did not beat.
 
@@ -74,6 +78,7 @@ Drill: delayed-release reads. Same corner-to-slot pass, but the shooter either o
 - Movement: 57 of 73 reps are a single push. Move efficiency (straight-line distance over the path his hips actually take) averages 0.88 (CI 0.85 to 0.90), so his routes are fairly direct.
 - Multiple pushes: on the 11 reps with two or more pushes he was set 0.06 s before the shot vs 0.30 s otherwise (p = 0.07). Seven of the 11 were long passes, so this overlaps finding 1. Worth watching, not proven.
 - Fatigue: no change over the practice once shot side and shot mix are accounted for (`reports/methods/stats.md`).
+- Release timing: net given away ranks the reps the same if the release is moved 1 or 2 frames either way (Spearman 0.99 or higher, `reports/methods/robustness.csv`).
 
 ## Limits
 
@@ -83,4 +88,5 @@ Drill: delayed-release reads. Same corner-to-slot pass, but the shooter either o
 - "Usual depth" is his own norm for that look. A stricter top-of-crease standard raises the depth cost to 32 in² per shot and leaves the ranking of reps similar (Spearman 0.90).
 - The 3 ft/s and 1 degree thresholds for "set" are judgment calls. The long-pass effect holds from 2.5 to 3.5 ft/s and from 0.75 to 1.5 degrees (29 to 44 points), and so does the reaction-time cost in finding 4 (0.05 to 0.08 s). Findings 2 and 3 do not use these thresholds (`reports/methods/positioning_reliability.csv`).
 - Puck and goalie come from two separate tracking systems. Anything that depends on an inch or two of alignment between them is flagged where it matters (finding 3).
+- Net given away is stable to the exact release frame but noisy rep to rep: odd and even shots average 28 and 68 in² (p = 0.15). Read single reps with care; the session-level angle finding is the reliable part.
 - The data has no goals or saves, so "cost" is measured in open net and reaction time.
