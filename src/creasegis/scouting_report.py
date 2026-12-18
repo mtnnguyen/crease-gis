@@ -98,6 +98,7 @@ def numbers() -> dict:
 def pass_map(path=REPORTS / "figures" / "report_pass_map.svg") -> None:
     """Single-panel Gi* map: where the pass beats him."""
     hs = pd.read_csv(DERIVED / "hotspots_v2.csv")
+    plt.rcParams["svg.hashsalt"] = "crease-gis"           # stable element ids between runs
     fig, ax = plt.subplots(figsize=(4.4, 3.3))
     draw_rink(ax)
     style = {"ns": (NS, "not significant"), "cold": (COLD, "set early (cold spot)"),
