@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scouting report: goalie P0001, Beat the Pass</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+  @page { size: Letter; margin: 0.45in 0.5in; }
+  :root { --ink: #14213d; --ink-2: #3d4b61; --muted: #627187; --rule: #d5dde6; --red: #c8102e; --hot: #d4510f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 400 9pt/1.38 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+         font-variant-numeric: tabular-nums; }
+  header { display: flex; justify-content: space-between; align-items: flex-end;
+           border-top: 4px solid var(--red); padding-top: 8px; }
+  h1 { font: 700 17pt/1.1 'Archivo'; font-stretch: 80%; margin: 0; }
+  .sub { color: var(--muted); margin-top: 2px; }
+  .tag { font: 700 10pt 'Archivo'; font-stretch: 80%; color: var(--red); text-align: right; }
+  .tag span { display: block; font-weight: 400; color: var(--muted); font-size: 8pt; }
+  .box { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--ink);
+         border-bottom: 1px solid var(--rule); margin: 10px 0 12px; }
+  .box div { padding: 6px 10px 7px; border-left: 1px solid var(--rule); }
+  .box div:first-child { border-left: 0; padding-left: 0; }
+  .box b { display: block; font: 600 15pt/1.15 'Archivo'; font-stretch: 85%; }
+  .box small { color: var(--ink-2); font-size: 7.8pt; }
+  .cols { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; }
+  h2 { font: 700 8pt 'Archivo'; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+       margin: 0 0 6px; }
+  ol { margin: 0; padding: 0; list-style: none; counter-reset: p; }
+  ol li { counter-increment: p; position: relative; padding: 0 0 9px 22px; margin-bottom: 9px;
+          border-bottom: 1px solid var(--rule); }
+  ol li:last-child { border-bottom: 0; margin-bottom: 0; }
+  ol li::before { content: counter(p); position: absolute; left: 0; top: 0; font: 700 11pt/1.2 'Archivo';
+                  color: var(--red); }
+  h3 { font: 700 10.5pt/1.25 'Archivo'; margin: 0 0 3px; }
+  p { margin: 0 0 3px; }
+  .meta { color: var(--ink-2); }
+  .meta b { color: var(--ink); font-weight: 600; }
+  figure { margin: 0; }
+  figure img { width: 100%; display: block; }
+  figcaption { color: var(--ink-2); font-size: 7.8pt; margin-top: 2px; }
+  .fine { margin-top: 10px; }
+  .fine ul { margin: 0; padding-left: 14px; }
+  .fine li { margin-bottom: 2px; }
+  .ghost { margin-top: 12px; border-top: 1px solid var(--rule); padding-top: 8px; }
+  footer { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--rule); color: var(--muted);
+           font-size: 7pt; line-height: 1.4; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Scouting report: goalie P0001</h1>
+    <div class="sub">Practice, 6 Aug 2026. 73 shots from the slot off a pass from below the goal line.</div>
+  </div>
+  <div class="tag">Beat the Pass<span>Crease GIS</span></div>
+</header>
+
+<section class="box">
+  <div><b>50 of 73</b><small>set before the release</small></div>
+  <div><b>46% vs 82%</b><small>set on passes 15+ ft across vs shorter</small></div>
+  <div><b>47 in²</b><small>net given away per shot, 44 of it on the angle</small></div>
+  <div><b>1.8 in</b><small>average stop past the angle line, far-post side</small></div>
+</section>
+
+<div class="cols">
+  <section>
+    <h2>Priorities</h2>
+    <ol>
+      <li>
+        <h3>Beat the long pass into the slot</h3>
+        <p>On passes 15 ft or more across he is set at the release on 46% of reps (28 reps),
+        against 82% on shorter passes (p = 0.003). Every extra foot of pass takes
+        0.027 s off his time to get set. When the pass beats him he gives away 113 in² of net,
+        against 17 in² when he's set, and has 0.15 s to react on shots on net instead of 0.22 s.</p>
+        <p class="meta"><b>Watch:</b> S0003, S0025, S0043. <b>Drill:</b> corner-to-slot T-push. Shooter between the dots
+        18 to 22 ft out, goalie sealed on the post. One push to the shooter's line, stopped before the puck arrives.
+        Target: set before the catch on 7 of 10.</p>
+      </li>
+      <li>
+        <h3>Stop on the line: he over-slides</h3>
+        <p>Almost all the net he gives away comes from the angle. He stops 1.8 in past the line toward
+        the far post on average (95% CI 1.1 to 2.5 in), and 13 of his
+        15 reps more than 1 degree off went past it on the far-post side. Within half a degree costs almost
+        nothing; past 2 degrees costs about 270 in².</p>
+        <p class="meta"><b>Watch:</b> S0022, S0012, S0007. <b>Drill:</b> angle line with a hard stop. Tape or laser line
+        from a shooter spot to the centre of the net; stop with the belly button on the line and the lead edge
+        driven in. Standard: within 1 degree, about 4 in at the hips.</p>
+      </li>
+      <li>
+        <h3>Match his depth on the blocker side</h3>
+        <p>For the same look he plays 10 in closer to his goal line on the blocker side, and sitting back
+        there costs him 38 in² per shot against his own usual spot.</p>
+        <p class="meta"><b>Watch:</b> S0068, S0069, S0080. <b>Drill:</b> mirror pushes, alternating sides, with a depth
+        dot at his glove-side stopping spot. Side and first half of practice are the same thing in this session,
+        so recheck with alternating sides.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Where the pass beats him</h2>
+    <figure>
+      <img src="figures/report_pass_map.svg" alt="Shot map of release points coloured by Getis-Ord hot spots of lateness">
+      <figcaption>Each dot is a shot's release point, net at the top. 18 reps form a
+      significant late cluster (Getis-Ord Gi*, p &lt; .05), 17 of them in the inner slot.</figcaption>
+    </figure>
+    <div class="fine">
+      <h2>Holding up</h2>
+      <ul>
+        <li>Routes: 57 of 73 reps are one push, and his hip path is 88% direct.</li>
+        <li>Squareness: shoulders a median 7 degrees inside the shooter.</li>
+        <li>No drop-off over the practice once shot side and mix are accounted for.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<section class="ghost">
+  <h2>What the shooter sees</h2>
+  <figure>
+    <img src="figures/report_ghost.png" alt="Shooter's view at release for three shots, with his body, his ideal position and the net he leaves open">
+    <figcaption>Grey: his body at release. Dashed: the same body and stance on the angle line at his usual depth.
+    Red: net he leaves open that the dashed position covers.</figcaption>
+  </figure>
+</section>
+
+<footer>
+  How it works: 3D goalie pose and puck tracking at 60 Hz. Net open is measured with a viewshed from the puck at
+  release; "set" means hips under 3 ft/s and within 1 degree of the angle line until the shot. One goalie, one
+  practice, one drill, no goal or save outcomes. Equipment sizes are assumed; rankings hold when they change by 20%.
+  Full method and every rep: github.com/mtnnguyen/crease-gis.
+  Data: Sport Performance Lab Open Data (CC BY-NC-SA 4.0), Stathletes Big Data Cup 2027. Not endorsed by SPL or Stathletes.
+</footer>
+</body>
+</html>
