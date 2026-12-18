@@ -1,0 +1,85 @@
+# Beat the Pass: findings for the goalie coach
+
+One goalie, one practice (6 Aug 2026), 73 shots with a clean release. Every rep is the same play: a pass from below the goal line out to a shooter in the slot, then a shot. The question for each rep is whether he beat the pass (set on the shooter's angle, square and at good depth before the release) and what it cost him when he didn't.
+
+How to read the numbers:
+
+- Set means his hips have slowed under 3 ft/s and he is within 1 degree of the line from the puck to the centre of the net, and he stays that way until the release.
+- Net given away is the part of the net the shooter can see at release that the same goalie would have covered if he had been exactly on the angle line at his usual depth for that shot. Same body, same stance; only his spot changes. The whole net is 3,456 in².
+- 95% CIs are bootstrap intervals and p-values are two-sided permutation tests unless noted. All numbers come from `data/derived/shot_report.csv` and `reports/methods/finding_tests.csv`.
+
+## 1. He loses the long pass into the slot
+
+When the pass travels 15 ft or more across to a shooter between the dots, he is set at the release on less than half the reps.
+
+- Set at release: 46% on long passes (n = 28) vs 82% on shorter ones (n = 45). Difference 36 points (95% CI 13 to 59), p = 0.003.
+- Set before the shooter even has the puck: 29% vs 71% (p < 0.001).
+- Time set before the shot: 0.04 s on long passes vs 0.40 s (difference 0.37 s, CI 0.19 to 0.52, p = 0.001). Every extra foot the pass travels across takes 0.027 s off his set time (CI 0.015 to 0.039, with one-timers held fixed).
+- It happens on one-timers (43% vs 86% set, p = 0.009) and to a lesser degree on catch-and-shoot (50% vs 79%, p = 0.08).
+- The hot spot map puts 18 reps in a significant "pass beats him" cluster, 17 of them in the inner slot on both sides (13 to 26 ft out). He was set before the catch on 22% of those.
+- The effect shows up in odd and even shots separately (28 and 47 points) and under every threshold we tried (29 to 44 points).
+
+Shots to watch: S0003 (glove side, 13 ft, still sliding at 3.4 ft/s when the puck leaves, 490 in² given away), S0025 (one-timer from the inner slot, 2.2 degrees off, 225 in²), S0043 (blocker side, two pushes, still not set 0.18 s after the release, 170 in²).
+
+Drill: corner-to-slot T-push. Passer below the goal line, shooter between the dots 18 to 22 ft out. He starts sealed on the post. On the pass, eyes to the shooter's stick, one T-push to the top of the crease on the shooter's line, and stop before the puck gets there. Alternate sides and add one-timers once he wins most reps. Score it as set before the catch: the target is 7 of 10, against 29% on these passes in this session.
+
+## 2. When he gives away net, it is the angle, and he over-slides
+
+His depth holds up. The net he leaks comes from where he stops relative to the puck line, and when he misses the line he almost always slides past it toward the far post.
+
+- Average per shot: he gives away 47 in² (CI 20 to 74). The angle accounts for 44 in² of it (CI 17 to 74) and depth for 3 in² (CI minus 13 to 19).
+- Being a little off is free and being a lot off is expensive. Within 0.5 degrees (27 reps) the angle part is about 0. At 0.5 to 1 degree (29 reps) it is 13 in² (median). At 1 to 2 degrees (12 reps) it is 92 in², and past 2 degrees (5 reps) it is 271 in².
+- The 17 reps that were more than 1 degree off produced 66% of all the net he gave away on the angle.
+- He over-slides: on average his hips stop 1.8 in past the line toward the far post (CI 1.1 to 2.5 in, both sides weighted equally). Of the 15 reps more than 1 degree off, 13 went past the line toward the far post. It is larger on long passes (2.3 in) than short ones (1.5 in).
+- One degree at the puck is about 4 in of hip position for a typical shot in this drill.
+- Depth: on average he stops 0.5 ft short of the deepest spot that still keeps his skates in the crease.
+
+Shots to watch: S0003 (7.3 degrees off), S0022 (2.8 degrees off, the hardest save of the session), S0007 (set early but 1 degree past the line from 30 ft out, 293 in²).
+
+Drill: angle line work with a hard stop. Lay a tape or laser line from a shooter spot to the centre of the net, starting with spots in the inner slot. He pushes from the post and has to stop with his belly button on the line, driving the lead edge into the ice so the push doesn't carry him past it. Film from behind the net. The standard is within 1 degree, about 4 in at the hips, and no misses on the far-post side.
+
+## 3. He sits deeper on his blocker side
+
+For the same look, he stops about 10 in closer to his goal line on the blocker side than on the glove side, and it costs him net.
+
+- Depth along the puck line, with shot distance and angle held fixed: 0.82 ft further out on the glove side (CI 0.54 to 1.09, p < 0.001).
+- Against his own usual spot for that look, sitting back on the blocker side gives away 38 in² per shot, while playing out on the glove side saves him 29 in². The difference is 67 in² per shot (CI 40 to 92, p < 0.001).
+- It is a step between the two sides, not a slide over the practice: within each side his depth doesn't trend (glove side +0.07 ft per 10 shots, p = 0.36; blocker side -0.10 ft per 10 shots, p = 0.20).
+
+Shots to watch: S0068 (blocker side, 25 ft, 1.3 ft deeper than his usual spot, 130 in² from depth alone), S0069 (1.3 ft deep and late on the pass), S0080 (0.8 ft deep from 20 ft).
+
+Drill: mirror pushes. Same corner-to-slot pass, alternating sides every rep, with a depth dot at his glove-side stopping spot for that shooter. On the blocker side he pushes all the way to the dot and holds it. Film from behind the net and compare the stop points side by side.
+
+Read this one with care. Glove-side shots were shots 1 to 41 and blocker-side shots were 42 to 81, so side and time in the practice are the same thing in this data. The flat trend within each side points to the side, but only a session with alternating sides can rule out something that changed at the switch. The glove hand is also inferred (his left wrist sits higher on 90% of reps).
+
+What we left out: the raw numbers also say he over-slides more on the glove side (3 in vs 0.5 in). We don't count that. The puck and the goalie are tracked by two separate systems, and if they were out of line by about 1.2 in across the ice, they would produce exactly this pattern. Where his skates seal each post puts the net centre within about an inch of where we assume (+0.4 in, CI -0.6 to 1.2 in), which can't rule it out. The over-slide in finding 2 is measured with both sides weighted equally, so it isn't affected.
+
+## 4. Being late costs him reaction time
+
+When the pass beats him, the save gets harder, and this does not depend on how we define "set".
+
+- On-net shots: 0.15 s of Reaction Margin when he was not set at release vs 0.22 s when he was (difference 0.07 s, CI 0.02 to 0.13, p = 0.003; 14 vs 25 shots). Reaction Margin comes from the reachability model (where his pads, hands and body were vs where the puck went), so it is separate from the set rule.
+- Net given away at release: 113 in² when not set vs 17 in² when set (difference 96 in², CI 34 to 160, p = 0.002). Part of this is built in, because "not set" usually means "not on the line yet" (14 of the 23 late reps).
+- On on-net shots, the shot line went at open net 57% of the time when he was not set vs 24% when he was (Fisher p = 0.08, 39 shots). This is a lead worth following with more data and is not proven.
+- The hardest save of the session, S0022 (0.001 s to spare), was a long pass he did not beat.
+
+Shots to watch: S0022, S0043 (shot line into open net, 0.05 s to spare), S0003 (still moving as the puck left).
+
+Drill: delayed-release reads. Same corner-to-slot pass, but the shooter either one-times it or holds and shoots, at random. When he can't reach the line in time, he stops and gets big where he is instead of sliding through the shot. The coach checks his feet at the catch, and S0003 is the clip to show.
+
+## Checked, and not a problem
+
+- Squareness: on 77% of reps his shoulders point a few degrees inside the shooter, toward the middle of the ice (median 7 degrees). We report squareness in degrees and keep it out of the net-given-away number, because turning a tracked skeleton as a rigid body is not how a goalie squares up.
+- Movement: 57 of 73 reps are a single push. Move efficiency (straight-line distance over the path his hips actually take) averages 0.88 (CI 0.85 to 0.90), so his routes are fairly direct.
+- Multiple pushes: on the 11 reps with two or more pushes he was set 0.06 s before the shot vs 0.30 s otherwise (p = 0.07). Seven of the 11 were long passes, so this overlaps finding 1. Worth watching, not proven.
+- Fatigue: no change over the practice once shot side and shot mix are accounted for (`reports/methods/stats.md`).
+
+## Limits
+
+- One goalie, one practice, one drill. These are findings about this goalie on this day.
+- Glove side is inferred and is confounded with the first half of the session (see finding 3).
+- The body is built from 19 tracked points with assumed equipment sizes. The amount of net in in² depends on those sizes, but the ranking of reps holds (Spearman 0.99 with every pad and glove 20% bigger or smaller).
+- "Usual depth" is his own norm for that look. A stricter top-of-crease standard raises the depth cost to 32 in² per shot and leaves the ranking of reps similar (Spearman 0.90).
+- The 3 ft/s and 1 degree thresholds for "set" are judgment calls. The long-pass effect holds from 2.5 to 3.5 ft/s and from 0.75 to 1.5 degrees (29 to 44 points), and so does the reaction-time cost in finding 4 (0.05 to 0.08 s). Findings 2 and 3 do not use these thresholds (`reports/methods/positioning_reliability.csv`).
+- Puck and goalie come from two separate tracking systems. Anything that depends on an inch or two of alignment between them is flagged where it matters (finding 3).
+- The data has no goals or saves, so "cost" is measured in open net and reaction time.

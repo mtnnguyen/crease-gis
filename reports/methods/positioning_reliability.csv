@@ -1,0 +1,27 @@
+check,variant,value,ci_low,ci_high,angle_part,depth_part,spearman_gap,spearman_angle_part,spearman_margin,wide_pass_effect,rm_late_minus_set,value_even,p
+bootstrap session mean,gap_pct,1.3588,0.5799,2.1017,,,,,,,,,
+bootstrap session mean,gap_in2,46.9611,21.0156,73.97,,,,,,,,,
+bootstrap session mean,gap_angle_pct,1.2801,0.5832,2.1389,,,,,,,,,
+bootstrap session mean,gap_depth_pct,0.0787,-0.3319,0.5128,,,,,,,,,
+bootstrap session mean,angle_off_deg,0.8316,0.6706,1.0478,,,,,,,,,
+bootstrap session mean,btp_margin_s,0.2625,0.1696,0.3416,,,,,,,,,
+bootstrap session mean,set_at_release,0.6849,0.5616,0.7808,,,,,,,,,
+bootstrap session mean,move_efficiency,0.876,0.8475,0.898,,,,,,,,,
+bootstrap session mean,pass_time_s,1.094,1.0298,1.1573,,,,,,,,,
+gap sensitivity,depth rule: crease_top,2.2844,,,1.3683,0.9161,0.8978,0.9838,,,,,
+gap sensitivity,depth rule: none,1.3335,,,1.3335,0.0,0.7073,0.9937,,,,,
+gap sensitivity,all radii x0.8,0.9864,,,0.9439,0.0425,0.9903,0.9762,,,,,
+gap sensitivity,all radii x1.2,1.6526,,,1.5683,0.0843,0.9877,0.9641,,,,,
+BTP sensitivity,set speed 2.5 ft/s,0.6301,,,,,,,0.967,-0.4429,-0.0522,,
+BTP sensitivity,set speed 3.5 ft/s,0.7123,,,,,,,0.9794,-0.2865,-0.0736,,
+BTP sensitivity,angle tol 0.75 deg,0.5753,,,,,,,0.7912,-0.354,-0.0487,,
+BTP sensitivity,angle tol 1.5 deg,0.7808,,,,,,,0.8358,-0.3976,-0.0787,,
+odd/even split,btp_margin_s,0.2525,,,,,,,,,,0.2733,0.8326
+odd/even split,set_at_release,0.6842,,,,,,,,,,0.6857,0.9892
+odd/even split,gap_pct,0.8042,,,,,,,,,,1.961,0.1536
+odd/even split,gap_angle_pct,1.1311,,,,,,,,,,1.4419,0.7067
+odd/even split,"wide-pass effect on set_at_release, odd shots",-0.2801,,,,,,,,,,,
+odd/even split,"glove-side effect on gap_angle_pct, odd shots",1.504,,,,,,,,,,,
+odd/even split,"wide-pass effect on set_at_release, even shots",-0.4697,,,,,,,,,,,
+odd/even split,"glove-side effect on gap_angle_pct, even shots",3.4517,,,,,,,,,,,
+odd/even split,"btp_margin_s, each odd shot vs the next even shot (Spearman)",0.3556,,,,,,,,,,,0.0333

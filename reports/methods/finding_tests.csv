@@ -1,0 +1,37 @@
+finding,measure,n_group,n_rest,mean_group,mean_rest,diff,ci_low,ci_high,p
+1. Long pass into the slot,set_at_release: pass >= 15 ft across vs shorter,28,45.0,0.4643,0.8222,-0.3579,-0.588,-0.1328,0.0028
+1. Long pass into the slot,set_before_reception: pass >= 15 ft across vs shorter,28,45.0,0.2857,0.7111,-0.4254,-0.6395,-0.2115,0.0002
+1. Long pass into the slot,btp_margin_s: pass >= 15 ft across vs shorter,28,45.0,0.0357,0.4036,-0.3679,-0.5204,-0.1903,0.001
+1. Long pass into the slot,gap_angle_pct: pass >= 15 ft across vs shorter,28,45.0,2.1215,0.7566,1.3649,-0.265,3.0458,0.1038
+1. Long pass into the slot,"set_at_release, wide vs short, one-timers only",14,21.0,0.4286,0.8571,-0.4286,-0.7381,-0.119,0.0088
+1. Long pass into the slot,"set_at_release, wide vs short, catch-and-shoot only",14,24.0,0.5,0.7917,-0.2917,-0.5655,-0.0295,0.0826
+1. Long pass into the slot,"btp_margin_s per ft of pass width (OLS, one-timer held fixed)",73,,,,-0.027,-0.0387,-0.0153,0.0
+1. Long pass into the slot,Spearman: pass_lateral_ft vs btp_margin_s,73,,,,-0.4687,,,0.0
+1. Long pass into the slot,Spearman: pass_angle_change_deg vs btp_margin_s,73,,,,-0.1887,,,0.1099
+2. Angle is where the net goes,session mean gap_in2,73,,46.9611,,,20.4984,74.3335,
+2. Angle is where the net goes,session mean gap_angle_pct,73,,1.2801,,,0.4871,2.1522,
+2. Angle is where the net goes,session mean gap_depth_pct,73,,0.0787,,,-0.3854,0.5388,
+2. Angle is where the net goes,"median angle part (in2), <0.5 deg off the line",27,,-3.41,,,,,
+2. Angle is where the net goes,"median angle part (in2), 0.5-1 deg off the line",29,,12.6013,,,,,
+2. Angle is where the net goes,"median angle part (in2), 1-2 deg off the line",12,,91.9893,,,,,
+2. Angle is where the net goes,"median angle part (in2), >2 deg off the line",5,,270.8183,,,,,
+2. Angle is where the net goes,Spearman: degrees off the line vs angle part,73,,,,0.4542,,,0.0001
+2. Angle is where the net goes,share of angle net given away that comes from reps > 1 deg off,17,,0.6621,,,,,
+2. Angle is where the net goes,"inches of hip offset per 1 deg, median shooter-to-hips distance",73,,4.0614,,,,,
+2. Angle is where the net goes,"depth short of crease top (ft), mean",73,,0.488,,,,,
+3. Glove side: slides past the angle,gap_angle_pct: glove side vs blocker side,38,35.0,2.4475,0.0127,2.4347,1.0287,3.8963,0.0008
+3. Glove side: slides past the angle,angle_offset_short_ft: glove side vs blocker side,38,35.0,-0.251,-0.0431,-0.2079,-0.3099,-0.1049,0.0006
+3. Glove side: slides past the angle,gap_near_low_in2: glove side vs blocker side,38,35.0,40.0083,27.7295,12.2788,-18.516,44.754,0.4621
+3. Glove side: slides past the angle,gap_near_high_in2: glove side vs blocker side,38,35.0,88.6698,37.8786,50.7911,6.6952,94.9806,0.0256
+3. Glove side: slides past the angle,gap_in2: glove side vs blocker side,38,35.0,55.1534,38.0665,17.0869,-30.3543,63.8903,0.5531
+3. Glove side: slides past the angle,"gap_angle_pct, glove side (OLS, pass width and one-timer held fixed)",73,,,,2.2099,0.3886,4.0313,0.0174
+3. Glove side: slides past the angle,"depth_line_ft, glove side (OLS, distance and angle held fixed)",73,,,,0.8166,0.5404,1.0928,0.0
+3. Glove side: slides past the angle,gap_depth_pct: blocker side vs glove side,35,38.0,1.0887,-0.8516,1.9403,1.1459,2.6706,0.0002
+4. What being late costs,on-net shots aimed at open net: not set vs set (Fisher),14,25.0,0.5714,0.24,,,,0.0797
+4. What being late costs,gap_in2: not set vs set at release,23,50.0,112.744,16.7009,96.0431,34.2148,160.292,0.0016
+4. What being late costs,reaction_margin_s (on net): not set vs set,14,25.0,0.1474,0.2169,-0.0696,-0.1194,-0.026,0.0032
+Checked,"shoulders point inside the shooter (toward the middle): share of reps, median deg",73,,0.7671,,6.7214,,,
+5. Watch: more than one push,btp_margin_s: 2+ pushes vs one or none,11,62.0,0.056,0.2991,-0.2431,-0.409,-0.0566,0.0686
+5. Watch: more than one push,set_at_release: 2+ pushes vs one or none,11,62.0,0.5455,0.7097,-0.1642,-0.5015,0.1492,0.3027
+Shot Threat check,"Spearman Shot Threat vs Reaction Margin, all shots",73,,,,-0.4995,,,0.0
+Shot Threat check,"Spearman Shot Threat vs Reaction Margin, on-net shots",39,,,,-0.5747,,,0.0001
