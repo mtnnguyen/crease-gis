@@ -96,7 +96,7 @@ def pass_map(path=REPORTS / "figures" / "report_pass_map.svg") -> None:
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.13), ncol=3, fontsize=6.5, frameon=False,
               handletextpad=0.2, columnspacing=1.0)
     fig.subplots_adjust(0, 0.06, 1, 1)
-    fig.savefig(path)
+    fig.savefig(path, metadata={"Date": None})   # no timestamp, so re-runs don't change the file
     plt.close(fig)
 
 
