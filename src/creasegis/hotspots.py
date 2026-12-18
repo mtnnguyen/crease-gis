@@ -52,13 +52,24 @@ def load_metrics() -> pd.DataFrame:
     return df
 
 
+def nonneg(values) -> np.ndarray:
+    """Shift values so the smallest is 0.
+
+    esda's Gi* divides by the sum of the values, so a variable that sums to a
+    negative number (e.g. -Reaction Margin) gets its hot and cold labels
+    swapped. The z-score is unchanged by a shift once the sum is positive.
+    """
+    y = np.asarray(values, dtype=float)
+    return y - y.min()
+
+
 def gi_star(df: pd.DataFrame) -> pd.DataFrame:
     coords = df[["release_x", "release_y"]].to_numpy()
     w = KNN.from_array(coords, k=K)
     w.transform = "r"
     out = df.copy()
     for col in METRICS:
-        g = G_Local(df[col].to_numpy(dtype=float), w, star=True, permutations=PERMUTATIONS, seed=SEED)
+        g = G_Local(nonneg(df[col]), w, star=True, permutations=PERMUTATIONS, seed=SEED)
         out[f"{col}_gi_z"] = g.Zs
         out[f"{col}_gi_p"] = g.p_sim
         out[f"{col}_cluster"] = np.select(
