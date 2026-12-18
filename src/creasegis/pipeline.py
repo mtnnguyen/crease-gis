@@ -24,6 +24,7 @@ STEPS = [
     "hotspots",             # Getis-Ord Gi* weakness map (v1 metrics)
     "coach_report",         # positioning gap, Beat the Pass, hot spots v2, findings tests
     "robustness",           # checks from the independent review
+    "time_budget",          # read, push and settle time; push efficiency vs his best
     "scouting_report",      # one-page PDF for the coach
     "export_app",           # JSON for the web app
 ]
