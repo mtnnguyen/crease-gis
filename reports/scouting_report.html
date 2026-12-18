@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Scouting report: goalie P0001, Beat the Pass</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <style>
+  /* Archivo ships with the report (reports/fonts, SIL Open Font License) so the PDF renders the same offline. */
+  @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%;
+    src: url(fonts/archivo-latin.woff2) format('woff2-variations'); }
   @page { size: Letter; margin: 0.45in 0.5in; }
   :root { --ink: #14213d; --ink-2: #3d4b61; --muted: #627187; --rule: #d5dde6; --red: #c8102e; --hot: #d4510f; }
   * { box-sizing: border-box; }

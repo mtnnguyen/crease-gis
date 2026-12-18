@@ -76,3 +76,5 @@ One goalie, one practice, one drill, and no goal or save outcomes, so cost is me
 ## Data
 
 Data from the [Sport Performance Lab Open Data](https://github.com/Sport-Performance-Lab/SPL-Open-Data) repository, released for the Stathletes Big Data Cup 2027 under CC BY-NC-SA 4.0. The data is not redistributed here, and results derived from it are shared under the same license. See [DATA_LICENSE.md](DATA_LICENSE.md). Not endorsed by SPL or Stathletes.
+
+The scouting report ships with the Archivo font (reports/fonts, SIL Open Font License; see [OFL.txt](reports/fonts/OFL.txt)) so the PDF renders the same offline.
