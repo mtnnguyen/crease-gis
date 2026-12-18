@@ -270,10 +270,10 @@ def tidy(df: pd.DataFrame) -> pd.DataFrame:
     for c in out.select_dtypes("float").columns:
         if c.endswith("_in2"):
             out[c] = out[c].round(0)
-        elif c.endswith(("_deg", "_fps")) or c in ("readiness", "shot_threat"):
+        elif c.endswith("_fps") or c in ("readiness", "shot_threat"):
             out[c] = out[c].round(1)
-        elif c.endswith(("_s", "_p")) or c in ("p", "move_efficiency", "release_t"):
-            out[c] = out[c].round(3)
+        elif c.endswith(("_s", "_p", "_deg", "_ft")) or c in ("p", "move_efficiency", "release_t"):
+            out[c] = out[c].round(3)   # enough precision that thresholds (e.g. > 1 deg) match the analysis
         else:
             out[c] = out[c].round(2)
     return out

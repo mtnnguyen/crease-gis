@@ -30,7 +30,7 @@ His depth holds up. The net he leaks comes from where he stops relative to the p
 - Average per shot: he gives away 47 in² (CI 20 to 74). The angle accounts for 44 in² of it (CI 17 to 74) and depth for 3 in² (CI minus 13 to 19).
 - Being a little off is free and being a lot off is expensive. Within 0.5 degrees (27 reps) the angle part is about 0. At 0.5 to 1 degree (29 reps) it is 13 in² (median). At 1 to 2 degrees (12 reps) it is 92 in², and past 2 degrees (5 reps) it is 271 in².
 - The 17 reps that were more than 1 degree off produced 66% of all the net he gave away on the angle.
-- He over-slides: on average his hips stop 1.8 in past the line toward the far post (CI 1.1 to 2.5 in, both sides weighted equally). Of the 15 reps more than 1 degree off, 13 went past the line toward the far post. It is larger on long passes (2.3 in) than short ones (1.5 in).
+- He over-slides: on average his hips stop 1.8 in past the line toward the far post (CI 1.1 to 2.5 in, both sides weighted equally). Of the 17 reps more than 1 degree off, 14 went past the line toward the far post. It is larger on long passes (2.3 in) than short ones (1.5 in).
 - One degree at the puck is about 4 in of hip position for a typical shot in this drill.
 - Depth: on average he stops 0.5 ft short of the deepest spot that still keeps his skates in the crease.
 
