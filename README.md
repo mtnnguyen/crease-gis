@@ -1,44 +1,76 @@
 # Crease GIS
 
-**Applying GIS methods (viewsheds, isochrones and hot-spot statistics) to goaltending, to give coaches a map of where their goalie is exposed and late.**
+Goalie positioning analysis for coaches, built with GIS methods on 3D goalie and puck tracking. Stathletes Big Data Cup 2027.
 
-Built for the Stathletes Big Data Cup 2027 using 3D goalie pose and puck tracking from the Sport Performance Lab.
+Every shot in the data is the same play: the puck starts below the goal line, goes out to a shooter in the slot, and gets shot. The question a goalie coach asks about that play is whether the goalie beat the pass: was he set on the angle, at good depth, before the release? This project measures that for every rep, works out what it cost him when he wasn't, and turns it into a scouting report and a web app a coach can use to pick the clips to review.
 
-> Work in progress. Full write-up coming.
+![Coach app: shot map, 3D replay and shooter's-eye view](app/screenshots/desktop.jpg)
 
-## Quick start
+## Findings for goalie P0001
+
+One practice (6 Aug 2026), 73 shots with a clean release.
+
+1. **He loses the long pass into the slot.** On passes 15 ft or more across he is set at the release on 46% of reps, against 82% on shorter passes (p = 0.003). Each extra foot of pass width takes 0.027 s off his time to get set.
+2. **When he gives away net, it is the angle, and he over-slides.** He gives away 47 in² of net per shot compared with being exactly on the angle line, 44 in² of it from the angle. He stops 1.8 in past the line toward the far post on average, and 14 of his 17 reps more than 1 degree off went past it on that side.
+3. **He sits deeper on his blocker side.** For the same look he plays about 10 in closer to his goal line on the blocker side than on the glove side.
+4. **Being late costs him.** When the pass beats him he gives away 113 in² of net against 17 in² when he's set, and has 0.15 s to react on shots on net instead of 0.22 s.
+
+The drills, example shots and every test are in [reports/coach_findings.md](reports/coach_findings.md). The one-page version for a coach is [reports/scouting_report.pdf](reports/scouting_report.pdf).
+
+## Methods
+
+- **Viewshed (net open).** The goalie's body is built from the 19 tracked keypoints plus padded equipment sizes, and its shadow is cast from the puck onto the goal line. What's left of the 6 by 4 ft net is what the shooter can see. [viewshed.md](reports/methods/viewshed.md)
+- **Ideal-self ghost (net given away).** His exact pose at release is moved onto the line from the puck to the centre of the net at his usual depth for that look. The difference in open net is split into angle and depth with Shapley values. Because it's his own body and stance, the number reflects his position and not his size or the shot angle. [positioning.md](reports/methods/positioning.md)
+- **Beat the Pass timing.** Set means hips under 3 ft/s and within 1 degree of the angle line until the release. The margin is the time between getting set and the shot.
+- **Getis-Ord Gi\* hot spots.** The same hot-spot statistic used for crime and disease maps, applied to shooter release points, finds where on the ice he is consistently late or exposed.
+- **Isochrones (Reaction Margin).** Travel-time zones in the save plane, from his own measured movement speeds, give how much time he had to spare on each shot. [reachability.md](reports/methods/reachability.md)
+- **Tracking quality, readiness and fatigue.** Glitch frames are flagged from body segments that should stay a constant length. There is no sign of fatigue once shot side and shot mix are accounted for. [stats.md](reports/methods/stats.md)
+- **SQL warehouse.** Shots, frames and joints are loaded into DuckDB with views for goalie centre, stance, release snapshots and segment lengths ([sql/](sql/)).
+
+## Run it
+
+Python 3.11+.
+
 ```bash
 pip install -r requirements.txt
-PYTHONPATH=src python -m creasegis.fetch_data  # downloads the SPL tracking data (~50 MB) into data/raw/
-PYTHONPATH=src python -m creasegis.warehouse   # builds data/crease.duckdb
-PYTHONPATH=src python -m creasegis.coach_report  # Beat the Pass report (after viewshed, reachability, readiness)
+PYTHONPATH=src python -m creasegis.pipeline
 ```
+
+That downloads the SPL data (about 50 MB) into `data/raw/` if it isn't there, then runs every step in order, in about a minute. To rerun from a later step: `python -m creasegis.pipeline --from coach_report`. The PDF step needs Playwright (`pip install playwright && playwright install chromium`); without it you still get the HTML version.
+
+### Coach app
+
+A static site in `app/` with no build step.
+
+```bash
+cd app && python -m http.server 8000   # then open http://localhost:8000
+```
+
+Deploy on Vercel by importing the repo with `app/` as the root directory, framework preset "Other", and no build command. Keyboard: space plays or pauses, the arrow keys step frames, and j and k move between shots.
 
 ## Repository layout
+
 | Path | What it is |
 |---|---|
-| `src/creasegis/load.py` | Loads the 81 shot JSON files into tidy tables |
-| `src/creasegis/events.py` | Detects reception, release and the 3D shot line for each shot |
-| `src/creasegis/positioning.py` | Positioning Gap: net given away vs an "ideal self" ghost, split into angle, square and depth |
-| `src/creasegis/beat_the_pass.py` | Beat-the-Pass timing (set before the release?), move pattern and Shot Threat |
-| `src/creasegis/coach_report.py` | Builds `data/derived/shot_report.csv`, hot spots v2, reliability checks and figures |
-| `reports/coach_findings.md` | Findings and drills for the goalie coach |
-| `sql/` | DuckDB views: goalie centre, stance, release snapshot, segment lengths |
-| `data/raw/` | SPL tracking data, downloaded by `fetch_data` (not committed) |
-| `app/` | Coach web app (static site): shot map, 3D replay, shooter's view |
+| `src/creasegis/load.py`, `events.py` | Load the shot files; detect the catch, release and 3D shot line |
+| `src/creasegis/viewshed.py` | Net open from the shooter's view |
+| `src/creasegis/positioning.py` | Ideal-self ghost and the angle and depth split |
+| `src/creasegis/beat_the_pass.py` | Pass timing, set moment, move pattern and Shot Threat |
+| `src/creasegis/hotspots.py` | Getis-Ord Gi\* |
+| `src/creasegis/reachability.py` | Capability curves, isochrones and Reaction Margin |
+| `src/creasegis/quality.py`, `readiness.py`, `fatigue.py` | Tracking audit, readiness score, within-practice change |
+| `src/creasegis/coach_report.py` | Builds `data/derived/shot_report.csv` and the findings tests |
+| `src/creasegis/scouting_report.py` | One-page report for the coach |
+| `src/creasegis/pipeline.py` | Runs everything in order |
+| `sql/` | DuckDB views |
+| `data/derived/` | Per-shot results; column guide in `shot_report_columns.md` |
+| `reports/` | Findings, scouting report, methods notes and figures |
+| `app/` | Coach web app |
 
-## Coach app
-A static site in `app/` with no build step. Open it locally with:
-```bash
-cd app && python -m http.server 8000   # then visit http://localhost:8000
-```
-Regenerate `app/data/` after the analysis CSVs change. It reads `data/derived/shot_report.csv` when present and falls back to the earlier per-module CSVs:
-```bash
-PYTHONPATH=src python -m creasegis.export_app
-```
-Deploy on Vercel: import the repo, set the root directory to `app/`, framework preset "Other", no build command.
+## Limits
 
-Keyboard: space plays or pauses, left and right arrows step frames, j and k move to the next or previous shot.
+One goalie, one practice, one drill, and no goal or save outcomes, so cost is measured in open net and reaction time. Glove-side shots were the first half of the practice, so side and time can't be fully separated. Equipment sizes are assumed; the ranking of reps holds when every pad and glove is 20% bigger or smaller. Puck and goalie come from separate tracking systems, and anything that depends on an inch of alignment between them is flagged in the findings.
 
 ## Data
-Data © Sport Performance Lab, CC BY-NC-SA 4.0. See [DATA_LICENSE.md](DATA_LICENSE.md).
+
+Data from the [Sport Performance Lab Open Data](https://github.com/Sport-Performance-Lab/SPL-Open-Data) repository, released for the Stathletes Big Data Cup 2027 under CC BY-NC-SA 4.0. The data is not redistributed here, and results derived from it are shared under the same license. See [DATA_LICENSE.md](DATA_LICENSE.md). Not endorsed by SPL or Stathletes.
