@@ -5,3 +5,4 @@ data/crease.duckdb
 data/crease.duckdb.wal
 .venv/
 .DS_Store
+data/raw/
