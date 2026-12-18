@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crease GIS: Beat the Pass</title>
+<meta name="description" content="Goalie positioning review from 3D tracking: where the net opens up on the corner pass to the slot, and why.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/ui.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <span class="wordmark">Crease GIS</span>
+    <span class="drill">Beat the Pass</span>
+  </div>
+  <p class="session" id="session-line">Loading session</p>
+  <a class="repo" href="https://github.com/mtnnguyen/crease-gis">Source on GitHub</a>
+</header>
+
+<main>
+  <section class="statline" aria-labelledby="statline-title">
+    <h1 id="statline-title" class="visually-hidden">Session summary</h1>
+    <table class="boxscore" id="boxscore"><thead><tr></tr></thead><tbody><tr></tr></tbody></table>
+    <p class="worst-area" id="worst-area" hidden></p>
+  </section>
+
+  <div class="workspace">
+    <section class="pane map-pane" aria-labelledby="map-title">
+      <div class="pane-head">
+        <h2 id="map-title">Shot map</h2>
+        <label class="select">
+          <span>Colour by</span>
+          <select id="metric-select"></select>
+        </label>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filter shots">
+        <div class="seg" role="radiogroup" aria-label="Shooter side" id="f-side">
+          <button type="button" role="radio" aria-checked="true" data-v="all">Both sides</button>
+          <button type="button" role="radio" aria-checked="false" data-v="left">Shooter's left</button>
+          <button type="button" role="radio" aria-checked="false" data-v="right">Shooter's right</button>
+        </div>
+        <label class="select compact">
+          <span class="visually-hidden">Distance</span>
+          <select id="f-dist">
+            <option value="all">Any distance</option>
+            <option value="0-20">Under 20 ft</option>
+            <option value="20-25">20 to 25 ft</option>
+            <option value="25-30">25 to 30 ft</option>
+            <option value="30-999">30 ft and out</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="f-onnet"> On net only</label>
+        <button type="button" class="toggle" id="f-worst" aria-pressed="false">Worst 10</button>
+      </div>
+
+      <figure class="rink-wrap">
+        <svg id="icemap" class="icemap" role="img" aria-label="Release locations of every shot, net at the top"></svg>
+        <div class="map-tip" id="map-tip" hidden></div>
+      </figure>
+      <div class="legend" id="legend"></div>
+
+      <div class="shot-list">
+        <table class="reps" id="reps">
+          <caption class="visually-hidden">Shots matching the filters, worst first</caption>
+          <thead><tr>
+            <th scope="col">Shot</th><th scope="col">Side</th><th scope="col" class="num">Dist</th>
+            <th scope="col" class="num">Angle</th><th scope="col" class="num" id="reps-metric">Metric</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty" id="reps-empty" hidden>No shots match these filters. Widen the distance band or turn off On net only.</p>
+      </div>
+    </section>
+
+    <section class="pane viewer" aria-labelledby="shot-title">
+      <div class="shot-head">
+        <h2 id="shot-title">Shot</h2>
+        <dl class="shot-facts" id="shot-facts"></dl>
+        <div class="stepper">
+          <button type="button" id="prev-shot" aria-label="Previous shot (k)">Prev</button>
+          <button type="button" id="next-shot" aria-label="Next shot (j)">Next</button>
+        </div>
+      </div>
+
+      <div class="replay" id="replay">
+        <div class="stage" id="stage">
+          <div class="views" role="radiogroup" aria-label="Camera">
+            <button type="button" role="radio" data-view="shooter" aria-checked="false">Shooter's view</button>
+            <button type="button" role="radio" data-view="above" aria-checked="true">From above</button>
+            <button type="button" role="radio" data-view="side">Side</button>
+          </div>
+          <p class="phase" id="phase" aria-live="polite"></p>
+          <p class="stage-msg" id="stage-msg">Loading replay</p>
+        </div>
+        <div class="transport">
+          <button type="button" class="play" id="play" aria-label="Play">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+          </button>
+          <div class="seg speed" role="radiogroup" aria-label="Playback speed">
+            <button type="button" role="radio" data-speed="0.25" aria-checked="false">0.25×</button>
+            <button type="button" role="radio" data-speed="1" aria-checked="true">1×</button>
+          </div>
+          <div class="timeline">
+            <div class="marks" id="marks"></div>
+            <input type="range" id="scrub" min="0" max="100" value="0" step="1" aria-label="Replay position">
+            <div class="setband" id="setband" aria-hidden="true"></div>
+          </div>
+          <output class="clock" id="clock" for="scrub">0.00 s</output>
+        </div>
+        <p class="band-key">
+          <span class="key"><span class="k-moving"></span><span>Hips moving (over <span id="set-speed">3</span> ft/s)</span></span>
+          <span class="key"><span class="k-set"></span>Set</span>
+          <span class="key"><span class="k-angle"></span>Puck to centre of net</span>
+          <span class="key"><span class="k-chest"></span>Chest facing</span>
+          <span class="key" id="ghost-key" hidden><span class="k-ghost"></span>Ideal position at release</span>
+        </p>
+      </div>
+
+      <div class="read">
+        <figure class="shooter-view">
+          <figcaption>
+            <h3>What the shooter saw at release</h3>
+            <p id="sv-caption"></p>
+          </figcaption>
+          <svg id="shooterview" viewBox="-7.5 -6.1 15 6.9" role="img" aria-label="Net from the shooter's release point with the goalie's shadow"></svg>
+        </figure>
+        <div class="numbers">
+          <h3>This rep</h3>
+          <table class="metrics" id="metrics">
+            <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Value</th><th scope="col" class="rankcol"><span class="visually-hidden">Against his session: </span><span class="rank-head"><span>Better</span><span>Against his session</span><span>Worse</span></span></th></tr></thead>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="credit">
+  <p>Data: Sport Performance Lab Open Data (CC BY-NC-SA 4.0), Stathletes Big Data Cup 2027. Not endorsed by SPL or Stathletes.</p>
+  <p><a href="https://github.com/mtnnguyen/crease-gis">github.com/mtnnguyen/crease-gis</a></p>
+</footer>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+</body>
+</html>
