@@ -1,0 +1,15 @@
+comparison,measure,n_group,n_rest,mean_group,mean_rest,diff,p
+long vs shorter passes,read_s,28,45,0.3172,0.3396,-0.0224,0.6534
+long vs shorter passes,move_s,28,45,1.0905,0.792,0.2985,0.0099
+long vs shorter passes,best_s,28,45,0.627,0.4472,0.1799,0.0001
+long vs shorter passes,time_lost_s,28,45,0.4635,0.3448,0.1187,0.2925
+long vs shorter passes,push_efficiency,28,45,0.6439,0.6366,0.0073,0.9081
+long vs shorter passes,distance_to_spot_ft,28,45,3.7062,2.5472,1.159,0.0001
+late vs set,read_s,23,50,0.3449,0.3246,0.0203,0.7065
+late vs set,move_s,23,50,1.2538,0.7467,0.5071,0.0001
+late vs set,best_s,23,50,0.5703,0.4913,0.0791,0.0387
+late vs set,time_lost_s,23,50,0.6835,0.2554,0.428,0.0003
+late vs set,push_efficiency,23,50,0.5068,0.7004,-0.1936,0.0052
+late vs set,distance_to_spot_ft,23,50,3.3407,2.8312,0.5096,0.0432
+two or more pushes vs one,push_efficiency,11,62,0.6809,0.6321,0.0489,0.5769
+two or more pushes vs one,time_lost_s,11,62,0.4024,0.3882,0.0142,0.9276

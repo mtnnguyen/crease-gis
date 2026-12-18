@@ -10,7 +10,7 @@ Every shot in the data is the same play: the puck starts below the goal line, go
 
 One practice (6 Aug 2026), 73 shots with a clean release.
 
-1. **He loses the long pass into the slot.** On passes 15 ft or more across he is set at the release on 46% of reps, against 82% on shorter passes (p = 0.003). Each extra foot of pass width cuts his Beat the Pass margin by 0.027 s; most long passes also end in the inner slot, so the two go together.
+1. **He loses the long pass into the slot.** On passes 15 ft or more across he is set at the release on 46% of reps, against 82% on shorter passes (p = 0.003). Each extra foot of pass width cuts his Beat the Pass margin by 0.027 s; most long passes also end in the inner slot, so the two go together. He reads long passes as fast as short ones; the time goes in the push.
 2. **When he gives away net, it is the angle, and he over-slides.** He gives away 47 in² of net per shot compared with being exactly on the angle line at his usual depth, 44 in² of it from the angle. He stops 1.8 in past the line toward the far post on average, and 14 of his 17 reps more than 1 degree off went past it on that side.
 3. **He sits deeper on his blocker side.** For the same look he plays about 10 in closer to his goal line on the blocker side than on the glove side.
 4. **Being late costs him net.** On the 9 reps where he was still sliding at the release he gave away 132 in² of net, against 17 in² when set. He also has less time to react on shots on net (0.15 s vs 0.22 s), though about half of that gap is because late reps are closer shots.
@@ -19,9 +19,10 @@ The drills, example shots and every test are in [reports/coach_findings.md](repo
 
 ## Methods
 
-- **Viewshed (net open).** The goalie's body is built from the 19 tracked keypoints plus padded equipment sizes, and its shadow is cast from the puck onto the goal line. What's left of the 6 by 4 ft net is what the shooter can see. [viewshed.md](reports/methods/viewshed.md)
+- **Viewshed (net open).** The goalie's body is built from the 19 tracked keypoints plus padded equipment sizes, and its shadow is cast from the puck onto the goal line. What's left of the 6 by 4 ft net is what the shooter can see. The same idea was proposed as net visibility by [Iaboni et al. (LINHAC 2025)](https://doi.org/10.3384/ecp214004) from NHL puck and player tracking plus video for one game; here it is computed for every rep from 3D pose. [viewshed.md](reports/methods/viewshed.md)
 - **Ideal-self ghost (net given away).** His exact pose at release is moved onto the line from the puck to the centre of the net at his usual depth for that look. The difference in open net is split into angle and depth with Shapley values. Because it's his own body and stance, the number reflects his position and not his size or the shot angle. [positioning.md](reports/methods/positioning.md)
 - **Beat the Pass timing.** Set means hips under 3 ft/s and within 1 degree of the angle line until the release. The margin is the time between getting set and the shot.
+- **Time budget (movement efficiency).** Each rep's time from the pass to being set is split into the read (until his hips move) and the push, and the push is compared with his own best possible time to the ideal spot, from his top speed and peak acceleration. He reads long and short passes equally fast (about 0.33 s); his push runs at a median 63% of his best ([time_budget.py](src/creasegis/time_budget.py)).
 - **Getis-Ord Gi\* hot spots.** The same hot-spot statistic used for crime and disease maps, applied to shooter release points, finds where on the ice he is consistently late or exposed.
 - **Isochrones (Reaction Margin).** Travel-time zones in the save plane, from his own measured movement speeds, give how much time he had to spare on each shot. [reachability.md](reports/methods/reachability.md)
 - **Tracking quality, readiness and fatigue.** Glitch frames are flagged from body segments that should stay a constant length. There is no sign of fatigue once shot side and shot mix are accounted for. [stats.md](reports/methods/stats.md)

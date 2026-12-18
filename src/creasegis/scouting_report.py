@@ -50,6 +50,16 @@ def sql_numbers() -> dict:
     return out
 
 
+def budget_numbers() -> dict:
+    """Read time and push efficiency from time_budget.py, if it has run."""
+    path = DERIVED / "time_budget.csv"
+    if not path.exists():
+        return {"read_long": np.nan, "read_short": np.nan, "push_eff": np.nan}
+    tb = pd.read_csv(path)
+    return {"read_long": tb.read_s[tb.wide_pass].mean(), "read_short": tb.read_s[~tb.wide_pass].mean(),
+            "push_eff": tb.push_efficiency.median()}
+
+
 def numbers() -> dict:
     """All values quoted on the page."""
     d = pd.read_csv(DERIVED / "shot_report.csv")
@@ -92,6 +102,7 @@ def numbers() -> dict:
         "late_cluster": int((d.late_s_cluster == "hot").sum()),
         "late_cluster_inner": int(((d.late_s_cluster == "hot") & (d.rink_zone == "inner slot")).sum()),
         **sql_numbers(),
+        **budget_numbers(),
     }
 
 
@@ -207,8 +218,9 @@ def html(n: dict) -> str:
         <p>On passes 15 ft or more across he is set at the release on {pct(n['wide_set'])} of reps ({n['n_wide']} reps),
         against {pct(n['short_set'])} on shorter passes (p = {n['wide_p']:.3f}). Those misses split between still sliding
         at the release ({n['wide_moving']}) and stopping past the line ({n['wide_off']}); on shorter passes he is still
-        moving on only {n['short_moving']}. Still sliding at the release, he gives away {n['moving_gap']:.0f} in² of net
-        against {n['set_gap']:.0f} in² when he's set.</p>
+        moving on only {n['short_moving']}. It isn't the read ({n['read_long']:.2f} s vs {n['read_short']:.2f} s on shorter
+        passes): his push runs at {pct(n['push_eff'])} of his best. Still sliding at the release, he gives away
+        {n['moving_gap']:.0f} in² against {n['set_gap']:.0f} in² when set.</p>
         <p class="meta"><b>Watch:</b> {n['clips_moving']}. <b>Drill:</b> corner-to-slot T-push. Shooter between the dots
         18 to 22 ft out, goalie sealed on the post. One push to the shooter's line, stopped before the puck arrives.
         Target: set before the catch on 7 of 10.</p>
