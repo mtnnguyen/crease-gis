@@ -25,7 +25,6 @@ The drills, example shots and every test are in [reports/coach_findings.md](repo
 - **Ideal-self ghost (net given away).** His exact pose at release is moved onto the line from the puck to the centre of the net at his usual depth for that look. The difference in open net is split into angle and depth with Shapley values. Because it's his own body and stance, the number reflects his position and not his size or the shot angle. [positioning.md](reports/methods/positioning.md)
 - **Beat the Pass timing.** Set means hips under 3 ft/s and within 1 degree of the angle line until the release. The margin is the time between getting set and the shot.
 - **Time budget (movement efficiency).** Each rep's time from the pass to being set is split into the read (until his hips move) and the push, and the push is compared with his own best possible time to the ideal spot, from his top speed and peak acceleration. He reads long and short passes equally fast (about 0.33 s); his push runs at a median 63% of his best ([time_budget.py](src/creasegis/time_budget.py)).
-- **Expected ready (model).** A small Bayesian logistic regression gives, for every shot, how often he is set in time on a pass that wide, fitted on his other shots. Each extra foot of pass width multiplies his odds of being set by 0.88 (90% interval 0.81 to 0.95). It beats a no-skill baseline on held-out shots (AUC 0.67), and the app uses it to flag hard passes he beat and easy ones he didn't. Time to shoot and shot side were tested and dropped. [expected_ready.md](reports/methods/expected_ready.md)
 - **Getis-Ord Gi\* hot spots.** The same hot-spot statistic used for crime and disease maps, applied to shooter release points, finds where on the ice he is consistently late or exposed.
 - **Isochrones (Reaction Margin).** Travel-time zones in the save plane, from his own measured movement speeds, give how much time he had to spare on each shot. [reachability.md](reports/methods/reachability.md)
 - **Tracking quality, readiness and fatigue.** Glitch frames are flagged from body segments that should stay a constant length. There is no sign of fatigue once shot side and shot mix are accounted for. [stats.md](reports/methods/stats.md)
@@ -64,7 +63,6 @@ Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/ne
 | `src/creasegis/hotspots.py` | Getis-Ord Gi\* |
 | `src/creasegis/reachability.py` | Capability curves, isochrones and Reaction Margin |
 | `src/creasegis/quality.py`, `readiness.py`, `fatigue.py` | Tracking audit, readiness score, within-practice change |
-| `src/creasegis/expected_ready.py` | Expected ready model: chance he is set in time given the pass |
 | `src/creasegis/coach_report.py` | Builds `data/derived/shot_report.csv` and the findings tests |
 | `src/creasegis/scouting_report.py` | One-page report for the coach |
 | `src/creasegis/pipeline.py` | Runs everything in order |
