@@ -1,4 +1,4 @@
-"""Checks raised in an independent review of the findings.
+"""Robustness checks on the findings.
 
 Usage:  python -m creasegis.robustness      (after coach_report)
 Writes reports/methods/robustness.csv, one row per check.
