@@ -33,6 +33,8 @@ The first version also used the time from the pass to the release (pass time plu
 
 ## In the app
 
+Below the shot viewer, "Which passes are hard?" draws the same curve, its 90% interval and one dot per shot, next to the headline numbers and the held-out accuracy. Clicking a dot opens that shot. It reads `app/data/expected_ready.json`, which `expected_ready.py` writes alongside the figure.
+
 Each shot's "Was he ready in time?" panel shows how often he is set on passes that wide. Two cases get a note:
 
 - **Set in time, expected under 50%:** a hard pass he beat.

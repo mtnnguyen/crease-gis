@@ -1,7 +1,8 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadExpected, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
+import { createExpectedChart } from './views/expected.js';
 import { createIceMap } from './views/icemap.js';
 import { renderShooterView } from './views/shooterview.js';
 
@@ -12,6 +13,7 @@ const state = {
   filters: { side: 'all', dist: 'all', onNet: false, worst: false },
 };
 let iceMap;
+let xrChart = null;
 let replay = null;
 let pendingTrack = null;
 let colour = () => '#c9d1da';
@@ -340,6 +342,43 @@ function metricRows(s) {
   }
 }
 
+// The expected ready model: which passes are hard, and how much to trust that.
+async function modelSection() {
+  let d;
+  try {
+    d = await loadExpected();
+  } catch (err) {
+    return;   // no model output yet: leave the section hidden
+  }
+  const seq = new Map(state.shots.map((s) => [s.id, s.seq]));
+  $('model').hidden = false;   // shown first so the chart can measure its width
+  xrChart = createExpectedChart($('xr-chart'), $('xr-tip'), d, {
+    label: (id) => `Shot ${seq.get(id) ?? id.split('_').pop()}`,
+    onPick: (id) => {
+      select(id);
+      $('shot-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+  });
+  const cut = Math.round((1 - d.odds_per_ft) * 100);
+  const [lo, hi] = d.odds_per_ft_90.map((v) => Math.round((1 - v) * 100)).sort((a, b) => a - b);
+  const { model: m, base, tested } = d.fit;
+  $('model-facts').innerHTML = `
+    <div class="fact">
+      <p class="fact-big">${Math.round(d.at_ft['5'])}% <small>on a 5 ft pass</small><br>${Math.round(d.at_ft['20'])}% <small>on a 20 ft pass</small></p>
+      <p>His expected chance of being set before the shot. He was set on ${d.n_set} of ${d.n} shots overall.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${cut}% <small>lower odds per extra foot</small></p>
+      <p>Each foot the pass travels across cuts his odds of being set by about ${cut}% (90% interval ${lo}% to ${hi}%).</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${Math.round(m.auc * 100)}% <small>vs ${Math.round(base.auc * 100)}% for guessing</small></p>
+      <p>Shown a rep he made and one he missed, on shots it hadn't seen, the model gives the made one the higher chance ${Math.round(m.auc * 100)}% of the time (AUC ${m.auc.toFixed(2)}, Brier ${m.brier.toFixed(3)} vs ${base.brier.toFixed(3)}). Good for spotting hard passes, not for calling single reps.</p>
+    </div>
+    <p class="fact-fine">Bayesian logistic regression, each shot scored by a fit on the other ${d.n - 1}. Time to shoot and shot side were tested and left out because they made held-out predictions worse (AUC ${tested.auc.toFixed(2)}). One goalie and one practice, so this is his own baseline. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/expected_ready.md">How the model works</a></p>`;
+  if (state.selected) xrChart.setSelected(state.selected);
+}
+
 const stacked = window.matchMedia('(max-width: 1180px)');
 
 async function select(id, { reveal = false } = {}) {
@@ -353,6 +392,7 @@ async function select(id, { reveal = false } = {}) {
   verdicts(s);
   metricRows(s);
   renderShooterView($('shooterview'), $('sv-caption'), s, state.sil[id]);
+  xrChart?.setSelected(id);
   refresh();
   const row = $('reps').querySelector(`tr[data-id="${id}"]`);
   if (row) row.scrollIntoView({ block: 'nearest' });
@@ -505,6 +545,7 @@ async function main() {
   const fromHash = location.hash.slice(1);
   const start = state.shots.find((s) => s.id.endsWith(`_${fromHash}`)) ?? state.list[0];
   if (start) select(start.id);
+  modelSection();
 }
 
 main();
