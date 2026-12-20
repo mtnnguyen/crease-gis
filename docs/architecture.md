@@ -55,7 +55,9 @@ app/                       static web app, no build step
 | `js/app.js` | Entry point: page state, takeaways, filters, the selected shot |
 | `js/core/data.js` | Loading the JSON, metric definitions, formatting, colour scale |
 | `js/views/icemap.js` | Shot map on the rink |
-| `js/views/replay3d.js` | 3D replay (three.js) |
+| `js/views/replay3d.js` | 3D replay (three.js): rink, net, puck, cameras, playback |
+| `js/views/goalie.js` | Goalie equipment fitted to the tracked joints, sized like the net-open analysis |
+| `js/views/skater.js` | The shooter, animated from the puck's path (he wasn't tracked) |
 | `js/views/shooterview.js` | The net as the shooter saw it |
 | `data/` | Output of `export_app`; regenerate rather than edit by hand |
 
