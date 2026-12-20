@@ -3,6 +3,8 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createGoalieGear } from './goalie.js';
+import { createSkater } from './skater.js';
 
 const GOAL_X = 89;
 const NAVY = 0x1f3050;
@@ -13,11 +15,11 @@ const v3 = (x, y, z) => new THREE.Vector3(x, z, -y);
 
 // [joint a, joint b, radius ft]; -1 = head centre, -2 = point on the ice under joint a
 const BONES = [
-  [5, -1, 0.12], [5, 6, 0.16], [5, 7, 0.16], [6, 8, 0.13], [8, 10, 0.12], [7, 9, 0.13], [9, 11, 0.12],
-  [5, 12, 0.4], [12, 13, 0.2], [12, 14, 0.2], [6, 13, 0.1], [7, 14, 0.1],
-  [13, 15, 0.21], [15, 17, 0.28], [14, 16, 0.21], [16, 18, 0.28], [17, -2, 0.28], [18, -2, 0.28],
+  [5, -1, 0.16], [5, 6, 0.24], [5, 7, 0.24], [6, 8, 0.25], [8, 10, 0.22], [7, 9, 0.25], [9, 11, 0.22],
+  [5, 12, 0.5], [12, 13, 0.3], [12, 14, 0.3], [6, 13, 0.14], [7, 14, 0.14],
+  [13, 15, 0.34], [15, 17, 0.24], [14, 16, 0.34], [16, 18, 0.24], [17, -2, 0.2], [18, -2, 0.2],
 ];
-const JOINT_R = { 6: 0.17, 7: 0.17, 8: 0.13, 9: 0.13, 10: 0.27, 11: 0.27, 12: 0.4, 13: 0.21, 14: 0.21, 15: 0.28, 16: 0.28, 17: 0.28, 18: 0.28 };
+const JOINT_R = { 6: 0.3, 7: 0.3, 8: 0.25, 9: 0.25, 10: 0.2, 11: 0.2, 12: 0.5, 13: 0.32, 14: 0.32, 15: 0.3, 16: 0.3, 17: 0.22, 18: 0.22 };
 
 function drawIce(ctx, s) {
   // canvas covers rink x 40..100, y -42.5..42.5
@@ -190,9 +192,11 @@ export function createReplay(ui) {
     return m;
   });
   const head = new THREE.Mesh(sph, new THREE.MeshStandardMaterial({ color: 0x34496b, roughness: 0.5 }));
-  head.scale.setScalar(0.42);
+  head.scale.setScalar(0.3);
   body.add(head);
   scene.add(body);
+  const gear = createGoalieGear(scene);
+  const skater = createSkater(scene);
 
   // ideal position at release (same stance moved onto the angle line at his usual depth)
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0x1f5f9e, transparent: true, opacity: 0.28, depthWrite: false });
@@ -235,7 +239,7 @@ export function createReplay(ui) {
   let fromStart = true;
   let dirty = true;
   let tween = null;
-  let view = 'above';
+  let view = 'behind';
   let lastPuck = null;
 
   function resize() {
@@ -304,8 +308,16 @@ export function createReplay(ui) {
     const len = Math.hypot(nx, ny) || 1;
     const hip = J[12];
     chestLine.geometry.setFromPoints([v3(hip[0], hip[1], 0.05), v3(hip[0] + (nx / len) * 7, hip[1] + (ny / len) * 7, 0.05)]);
+    gear.update(V, v3(nx / len, ny / len, 0));
 
     const t = timeAt(pos);
+    skater.group.visible = view !== 'shooter';
+    const blade = skater.update(pos, t);
+    // while he carries it the puck is often hidden from the cameras: keep it on his blade
+    if (!p && blade && pos > track.rec && pos < track.rel) {
+      puck.position.set(blade.x, 0.04, blade.z);
+      puck.visible = true;
+    }
     shotLine.visible = t >= 0;
     target.visible = t >= 0;
     ghost.visible = !!track.ghost && t >= -0.02;
@@ -355,12 +367,15 @@ export function createReplay(ui) {
       shooter: { pos: v3(GOAL_X - (dx / d) * Math.min(d, 16), -(dy / d) * Math.min(d, 16), 4.2), target: v3(GOAL_X, 0, 1.7) },
       above: { pos: v3(68, 0, 30), target: v3(81.5, 0, 0) },
       side: { pos: v3(84.5, side * 25, 5), target: v3(85.5, 0, 2) },
+      // over the shooter's shoulder, like a broadcast or game camera
+      behind: { pos: v3(r[0] - (dx / d) * 24, r[1] - (dy / d) * 24 + side * 7, 12), target: v3(GOAL_X - 5, 0, 1.5) },
       shot: g,
     };
   }
 
   function setView(name, animate = true) {
     view = name;
+    dirty = true;
     views.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.view === name)));
     if (!track) return;
     const p = presets()[name];
@@ -499,6 +514,7 @@ export function createReplay(ui) {
       target.position.copy(v3(GOAL_X - 0.02, g[1], g[2]));
       setLine(shotLine, v3(r[0], r[1], Math.max(r[2], 0.05)), v3(g[0], g[1], g[2]));
       if (tr.ghost) placeGhost(tr.ghost);
+      skater.load(tr);
       ui.ghostKey.hidden = !tr.ghost;
       drawMarks();
       pos = tr.rel;
