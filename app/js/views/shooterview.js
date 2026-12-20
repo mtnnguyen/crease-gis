@@ -1,8 +1,6 @@
 // The net as the shooter saw it at release: goalie shadow, open net and the shot's target.
 // Net-plane (y, z) in feet maps to screen (X, Y) = (-y, -z), so the shooter's left is on the left.
 
-import { fmt } from './data.js';
-
 const NS = 'http://www.w3.org/2000/svg';
 
 function el(name, attrs, parent) {
@@ -51,15 +49,6 @@ export function renderShooterView(svg, caption, shot, sil) {
   el('line', { x1: 0, y1: -4, x2: 0, y2: 0, class: 'sv-split' }, svg);
   el('path', { d: 'M-3,0 L-3,-4 L3,-4 L3,0', class: 'sv-frame' }, svg);
 
-  // zone labels: near side is the shooter's side
-  const nearX = shot.side === 'right' ? 1.5 : -1.5;
-  const zones = [['near_high', nearX, -3], ['near_low', nearX, -1], ['far_high', -nearX, -3], ['far_low', -nearX, -1]];
-  for (const [key, x, y] of zones) {
-    if (!Number.isFinite(shot[key])) continue;
-    const t = el('text', { x, y: y + 0.12, class: 'sv-zone' }, svg);
-    t.textContent = `${Math.round(shot[key])}%`;
-  }
-
   if (Number.isFinite(shot.goal_y) && Number.isFinite(shot.goal_z)) {
     const x = Math.max(-7.2, Math.min(7.2, -shot.goal_y));
     const y = Math.max(-7.1, Math.min(0.5, -shot.goal_z));
@@ -68,11 +57,11 @@ export function renderShooterView(svg, caption, shot, sil) {
     el('path', { d: 'M-0.13,-0.13 L0.13,0.13 M-0.13,0.13 L0.13,-0.13' }, g);
   }
 
-  const parts = [`${fmt('exposed', shot.exposed)} of the net open.`];
-  if (shot.on_net === false) parts.push('Shot missed the net.');
-  else if (shot.target_exposed === true) parts.push('Shot aimed at open net.');
-  else if (shot.target_exposed === false) parts.push('Shot aimed at him.');
-  if (Number.isFinite(shot.five_hole)) parts.push(`Five-hole ${Math.round(shot.five_hole)}% open.`);
-  if (sil.ghost) parts.push('Dashed: same stance on the angle line at his usual depth.');
+  const parts = [];
+  if (shot.on_net === false) parts.push('The shot missed the net.');
+  else if (shot.target_exposed === true) parts.push('The shot went at open net.');
+  else if (shot.target_exposed === false) parts.push('The shot went into his body.');
+  parts.push('Orange is net the shooter could see. The cross is where the puck went.');
+  if (sil.ghost) parts.push('The dashed outline is him in the ideal spot.');
   caption.textContent = parts.join(' ');
 }

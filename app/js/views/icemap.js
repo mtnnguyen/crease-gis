@@ -3,8 +3,7 @@
 
 const NS = 'http://www.w3.org/2000/svg';
 const GOAL_X = 89;
-const HOT = '#d4510f';
-const COLD = '#1f5f9e';
+const HOT = '#e8622a';
 const MID_HIP = 12;
 
 function el(name, attrs = {}, parent) {
@@ -55,12 +54,7 @@ function drawRink(g) {
 }
 
 function marker(cluster, x, y, parent) {
-  if (cluster === 'h') {
-    const s = 1.5;
-    return el('path', { d: `M${x},${y - s} L${x + s},${y} L${x},${y + s} L${x - s},${y} Z` }, parent);
-  }
-  if (cluster === 'c') return el('rect', { x: x - 1.05, y: y - 1.05, width: 2.1, height: 2.1 }, parent);
-  return el('circle', { cx: x, cy: y, r: 1.05 }, parent);
+  return el('circle', { cx: x, cy: y, r: cluster ? 1.2 : 1.05 }, parent);
 }
 
 function polyline(points) {
@@ -108,14 +102,13 @@ export function createIceMap(svg, tip, onSelect) {
     halos.replaceChildren();
     dots.replaceChildren();
     const hotG = el('g', { fill: HOT }, halos);
-    const coldG = el('g', { fill: COLD }, halos);
     const ordered = [...shots].sort((a, b) => visible.has(a.id) - visible.has(b.id));
     for (const s of ordered) {
       if (!Number.isFinite(s.rx)) continue;
       const x = -s.ry;
       const y = -s.rx;
       const cl = s[`cl_${metric}`] || '';
-      if (cl && visible.has(s.id)) el('circle', { cx: x, cy: y, r: 3.4 }, cl === 'h' ? hotG : coldG);
+      if (cl === 'h' && visible.has(s.id)) el('circle', { cx: x, cy: y, r: 3.6 }, hotG);
       if (!visible.has(s.id)) {
         el('circle', { cx: x, cy: y, r: 0.5, class: 'dot-out' }, dots);
         continue;

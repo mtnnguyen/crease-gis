@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const GOAL_X = 89;
 const NAVY = 0x1f3050;
-const RED = 0xc8102e;
+const RED = 0xe4002b;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const v3 = (x, y, z) => new THREE.Vector3(x, z, -y);
@@ -159,7 +159,7 @@ export function createReplay(ui) {
   renderer.domElement.setAttribute('role', 'img');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xeef2f6);
+  scene.background = new THREE.Color(0x1a3558);
   const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 400);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = !reducedMotion;
