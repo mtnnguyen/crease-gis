@@ -1,0 +1,7 @@
+check,value,n
+AUC: chance vs puck actually went into open net,0.5847,73
+mean predicted chance (%),16.8192,73
+actual share into open net (%),19.1781,73
+max difference from exposed_actual_pct (points),0.005,73
+"aim-at-hole model: aiming error, ft (sized to this drill's on-net share)",2.045,73
+share of shots on net in this drill (%),53.4247,73
