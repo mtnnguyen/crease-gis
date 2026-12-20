@@ -1,0 +1,6 @@
+model,rmse_in2,mae_in2,variance_explained_vs_mean
+expected ready x mean gap by state (used),119.876,90.251,0.001
+"same, with a pass-width slope in each state (tested)",121.494,91.383,-0.026
+gap straight on pass width (baseline),121.669,91.377,-0.029
+"mean gap, no inputs (baseline)",119.95,90.791,0.0
+"mean gap by state, state known after the fact (ceiling)",113.426,80.327,0.106

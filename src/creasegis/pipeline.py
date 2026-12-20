@@ -26,6 +26,7 @@ STEPS = [
     "robustness",           # robustness checks on the findings
     "time_budget",          # read, push and settle time; push efficiency vs his best
     "expected_ready",       # chance he is set in time given the pass width
+    "expected_cost",        # net a pass is expected to cost him, against what it did
     "scouting_report",      # one-page PDF for the coach
     "export_app",           # JSON for the web app
 ]

@@ -42,4 +42,6 @@ Each shot's "Was he ready in time?" panel shows how often he is set on passes th
 
 ## Limits and what comes next
 
+[expected_cost.md](expected_cost.md) builds on this model to give each pass an expected cost in net given away.
+
 One goalie and one practice, so this is his own baseline, not a league one. Pass width and shot distance are linked (wide passes tend to end in the inner slot), so the model can't say which of the two causes the delay. With more practices, the same code refits on all of them. With more goalies, the natural next step is a multilevel version with one curve per goalie, pulled toward the group average.
