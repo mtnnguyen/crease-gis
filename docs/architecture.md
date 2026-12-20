@@ -57,7 +57,7 @@ app/                       static web app, no build step
 | `js/views/icemap.js` | Shot map on the rink |
 | `js/views/replay3d.js` | 3D replay (three.js): rink, net, puck, cameras, playback |
 | `js/views/goalie.js` | The goalie in full gear, fitted to the tracked joints and sized like the net-open analysis (also drawn see-through for the ideal-position ghost) |
-| `js/views/skater.js` | The shooter, animated from the puck's path (he wasn't tracked) |
+| `js/views/skater.js` | The shooter, animated from the puck's path (he wasn't tracked): skates in, takes the pass, carries at the measured speed, shoots and drifts on |
 | `js/views/shooterview.js` | The net as the shooter saw it |
 | `data/` | Output of `export_app`; regenerate rather than edit by hand |
 
