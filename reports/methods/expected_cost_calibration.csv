@@ -1,0 +1,4 @@
+passes,n,mean_width_ft,expected_in2,actual_in2
+shortest third,25,6.9,32.4,36.2
+middle third,24,13.2,46.4,36.7
+widest third,24,19.2,63.3,68.5
