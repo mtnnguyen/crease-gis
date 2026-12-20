@@ -55,6 +55,10 @@ export const METRICS = {
     label: 'Readiness', plain: 'Readiness score', unit: '', worse: -1, dp: 0, map: true,
     help: 'How set he was at release, scored against his own reps: still, set early, square, centred, usual depth and stance. 50 is his typical rep.',
   },
+  xready: {
+    label: 'Expected ready', unit: '%', worse: 0, dp: 0,
+    help: 'How often he is set in time on a pass this wide, from a model fitted on his other shots. Low means a hard pass to beat.',
+  },
   set_time: {
     label: 'Set before release', unit: 's', worse: -1, dp: 2,
     help: 'How long his hips had been still (under 3 ft/s) when the puck left the stick. 0 means he was still moving.',
@@ -84,7 +88,7 @@ export const METRICS = {
 export const MAP_ORDER = ['btp', 'gap', 'exposed', 'threat', 'readiness', 'reaction'];
 export const CARD_GROUPS = [
   ['Position at release', ['exposed', 'ghost', 'gap', 'gap_angle', 'gap_depth', 'squareness', 'centering', 'depth']],
-  ['Timing', ['btp', 'set_time', 'readiness', 'reaction', 'exposed_arrival']],
+  ['Timing', ['btp', 'xready', 'set_time', 'readiness', 'reaction', 'exposed_arrival']],
   ['The shot', ['threat']],
 ];
 
