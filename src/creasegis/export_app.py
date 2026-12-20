@@ -51,6 +51,8 @@ FIELDS = {
     "threat": [("shot_threat",), ("threat",)],
     "readiness": [("readiness",)],
     "xready": [("xready_pct",)],
+    "xgoal": [("goal_chance_pct",)],
+    "xgoal_ideal": [("goal_chance_ideal_pct",)],
     "reaction": [("reaction_margin_s",)],
     "exposed_arrival": [("exposed_at_arrival_pct",)],
     "set_time": [("set_time_s",)],
@@ -100,7 +102,7 @@ def find_column(cols: list[str], specs: list[tuple[str, ...]], key: str = "") ->
 
 def load_metrics(derived=DERIVED) -> tuple[pd.DataFrame, str]:
     fallback = [("viewshed_release.csv", None), ("reachability.csv", None), ("readiness.csv", None),
-                ("hotspots.csv", "_cluster"), ("hotspots_v2.csv", "_cluster"), ("expected_ready.csv", "xready_pct")]
+                ("hotspots.csv", "_cluster"), ("hotspots_v2.csv", "_cluster"), ("expected_ready.csv", "xready_pct"), ("goals.csv", "_pct")]
     report = derived / "shot_report.csv"
     if report.exists():
         df, source = pd.read_csv(report), "shot_report"

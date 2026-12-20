@@ -8,6 +8,7 @@ How to read the numbers:
 - Net given away is the part of the net the shooter can see at release that the same goalie would have covered if he had been exactly on the angle line at his usual depth for that shot. Same body, same stance; only his spot changes. The whole net is 3,456 in².
 - 95% CIs are bootstrap intervals and p-values are two-sided permutation tests unless noted. All numbers come from `data/derived/shot_report.csv` and `reports/methods/finding_tests.csv`.
 - Findings 1 to 4 were retested on the later shots of the practice alone. All point the same way, and 1, 2 and 3 hold on their own there; see [time_split.md](methods/time_split.md).
+- In scoring chances: being still sliding at the release costs 1.5 to 4.5 more chances per 100 shots; when he is set, his position costs almost nothing. See [goals.md](methods/goals.md).
 
 ## 1. He loses the long pass into the slot
 
