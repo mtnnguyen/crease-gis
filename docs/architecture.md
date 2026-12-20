@@ -23,7 +23,7 @@ src/creasegis/             Python pipeline, run in order by pipeline.py
         +--> data/crease.duckdb  (local) tables plus the views in sql/
         |
         v
-app/data/                  JSON the web app reads, written by export_app
+app/data/                  JSON the web app reads, written by export_app (expected_ready.json by expected_ready)
         |
         v
 app/                       static web app, no build step
