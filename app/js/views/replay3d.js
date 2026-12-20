@@ -320,7 +320,7 @@ export function createReplay(ui) {
     skater.group.visible = view !== 'shooter';
     const blade = skater.update(pos, t);
     // while he carries it the puck is often hidden from the cameras: keep it on his blade
-    if (!p && blade && pos > track.rec && pos < track.rel) {
+    if (!p && blade && skater.carries() && pos > track.rec && pos < track.rel) {
       puck.position.set(blade.x, 0.04, blade.z);
       puck.visible = true;
     }
