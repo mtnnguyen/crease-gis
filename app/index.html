@@ -111,8 +111,9 @@
         <div class="stage" id="stage">
           <div class="views" role="radiogroup" aria-label="Camera">
             <button type="button" role="radio" data-view="shooter" aria-checked="false">Shooter's view</button>
-            <button type="button" role="radio" data-view="above" aria-checked="true">From above</button>
+            <button type="button" role="radio" data-view="above" aria-checked="false">From above</button>
             <button type="button" role="radio" data-view="side">Side</button>
+            <button type="button" role="radio" data-view="behind" aria-checked="true">Behind the shooter</button>
           </div>
           <p class="phase" id="phase" aria-live="polite"></p>
           <p class="stage-msg" id="stage-msg">Loading replay</p>
@@ -138,6 +139,7 @@
           <span class="key"><span class="k-angle"></span>Line from puck to centre of net</span>
           <span class="key"><span class="k-chest"></span>Way his chest faces</span>
           <span class="key" id="ghost-key" hidden><span class="k-ghost"></span>Where he should have been</span>
+          <span class="key">The shooter is drawn from the puck's path. Only the goalie and the puck were tracked.</span>
         </p>
       </div>
 
