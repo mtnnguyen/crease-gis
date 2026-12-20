@@ -1,0 +1,7 @@
+# Only the static coach app in app/ is deployed. Hide the Python
+# pipeline so Vercel does not detect a Python project.
+requirements.txt
+src/
+sql/
+data/
+reports/
