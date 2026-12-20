@@ -20,7 +20,7 @@ export const loadTrack = (id) => getJSON(`data/tracks/${id}.json`);
 // 0 if neither (depth), 'abs' if distance from zero is worse.
 export const METRICS = {
   exposed: {
-    label: 'Net open', unit: '%', worse: 1, dp: 1, map: true,
+    label: 'Net open', plain: 'Net the shooter could see', unit: '%', worse: 1, dp: 1, map: true,
     help: "Share of the net mouth the shooter could see at release, after the goalie's body, pads, blocker and glove take their part.",
   },
   ghost: {
@@ -28,7 +28,7 @@ export const METRICS = {
     help: 'Net the shooter would have seen if he had been exactly on the angle line at his usual depth, in the same stance.',
   },
   gap: {
-    label: 'Positioning gap', unit: '%', worse: 1, dp: 1, signed: true, map: true,
+    label: 'Positioning gap', plain: 'Net given away by his position', unit: '%', worse: 1, dp: 1, signed: true, map: true,
     help: 'How much more net he gave away than if he had been exactly on the angle line at his usual depth. Negative means his spot covered more than that.',
   },
   gap_angle: {
@@ -44,15 +44,15 @@ export const METRICS = {
     help: 'Part of the gap from playing too deep or too far out for this shot.',
   },
   btp: {
-    label: 'Beat the pass', unit: 's', worse: -1, dp: 2, signed: true, map: true,
+    label: 'Beat the pass', plain: 'Ready before the shot', unit: 's', worse: -1, dp: 2, signed: true, map: true,
     help: 'How long he was set before the release. Positive: set with time to spare. Negative: still moving when the puck left the stick.',
   },
   threat: {
-    label: 'Shot threat', unit: '', worse: 1, dp: 0, map: true,
+    label: 'Shot threat', plain: 'How dangerous the shot was', unit: '', worse: 1, dp: 0, map: true,
     help: 'How dangerous the shot was from where and how it was taken. Higher is harder to stop.',
   },
   readiness: {
-    label: 'Readiness', unit: '', worse: -1, dp: 0, map: true,
+    label: 'Readiness', plain: 'Readiness score', unit: '', worse: -1, dp: 0, map: true,
     help: 'How set he was at release, scored against his own reps: still, set early, square, centred, usual depth and stance. 50 is his typical rep.',
   },
   set_time: {
@@ -72,7 +72,7 @@ export const METRICS = {
     help: 'How far his hips were out from the goal line at release.',
   },
   reaction: {
-    label: 'Time to spare', unit: 's', worse: -1, dp: 2, signed: true, map: true,
+    label: 'Time to spare', plain: 'Time he had to react', unit: 's', worse: -1, dp: 2, signed: true, map: true,
     help: 'Puck travel time minus the time his closest body part needed to reach the shot line. Negative: the puck got there first.',
   },
   exposed_arrival: {
@@ -130,7 +130,7 @@ export function worseThan(shots, key, v) {
   return (below + ties / 2) / (all.length - 1);
 }
 
-const STOPS = [[31, 95, 158], [127, 169, 207], [233, 236, 239], [240, 163, 114], [212, 81, 15]];
+const STOPS = [[37, 116, 201], [128, 176, 222], [226, 231, 237], [243, 164, 118], [222, 84, 30]];
 
 // t in [0, 1]: 0 = best (blue), 0.5 = his typical rep, 1 = worst (orange).
 export function ramp(t) {

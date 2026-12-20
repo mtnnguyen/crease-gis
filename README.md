@@ -2,6 +2,8 @@
 
 Goalie positioning analysis for coaches, built with GIS methods on 3D goalie and puck tracking. Stathletes Big Data Cup 2027.
 
+**Live app: [crease-gis.vercel.app](https://crease-gis.vercel.app)**
+
 Every shot in the data is the same play: the puck starts below the goal line, goes out to a shooter in the slot, and gets shot. The question a goalie coach asks about that play is whether the goalie beat the pass: was he set on the angle, at good depth, before the release? This project measures that for every rep, works out what it cost him when he wasn't, and turns it into a scouting report and a web app a coach can use to pick the clips to review.
 
 ![Coach app: shot map, 3D replay and shooter's-eye view](app/screenshots/desktop.jpg)
@@ -67,7 +69,8 @@ Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/ne
 | `sql/` | DuckDB views |
 | `data/derived/` | Per-shot results; column guide in `shot_report_columns.md` |
 | `reports/` | Findings, scouting report, methods notes and figures |
-| `app/` | Coach web app |
+| `app/` | Coach web app (`js/app.js` entry, `js/core/` data and metrics, `js/views/` map, replay and net view) |
+| `docs/architecture.md` | How the layers fit together, from raw data to the app |
 
 ## Limits
 

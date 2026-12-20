@@ -1,9 +1,9 @@
 import {
   CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadShots, loadSilhouettes, loadTrack,
-  mean, median, ramp, scaler, sideLabel, values, worseThan,
-} from './data.js';
-import { createIceMap } from './icemap.js';
-import { renderShooterView } from './shooterview.js';
+  mean, ramp, scaler, sideLabel, worseThan,
+} from './core/data.js';
+import { createIceMap } from './views/icemap.js';
+import { renderShooterView } from './views/shooterview.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,79 +18,109 @@ let colour = () => '#c9d1da';
 
 function sessionLine() {
   const { goalie, session_date: d, n_shots: n } = state.meta;
-  const date = d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  $('session-line').textContent = `Goalie ${goalie ?? ''}, practice on ${date}. ${n} shots from the slot off a pass from below the goal line.`;
+  const date = d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  $('session-line').textContent = `Goalie ${goalie ?? ''}, practice on ${date}. ${n} shots, all off a pass from behind the net.`;
 }
 
-function boxScore() {
+const pct = (k, n) => (n ? Math.round((k / n) * 100) : 0);
+
+// How each rep ended: set and on the line, set but off the line, or still moving.
+function outcome(s) {
+  if (s.not_set) return s.not_set === 'set' ? 'set' : s.not_set === 'off angle' ? 'off' : 'late';
+  if (Number.isFinite(s.btp)) return s.btp > 0 ? 'set' : 'late';
+  return null;
+}
+const OUTCOME = {
+  set: ['Set in time, on the angle', 'var(--good)'],
+  off: ['Set in time, but off the angle', 'var(--warn)'],
+  late: ['Still sliding when the shot came', 'var(--bad)'],
+};
+
+function bars(rows, max = 100) {
+  return `<div class="bars">${rows.map(([label, value, text, colour]) => `
+    <div class="bar-row"><span class="bar-label">${label}</span>
+      <span class="bar-track"><span class="bar-fill" style="width:${Math.max(2, (value / max) * 100).toFixed(1)}%;background:${colour}"></span></span>
+      <span class="bar-value">${text}</span></div>`).join('')}</div>`;
+}
+
+function takeaways() {
   const S = state.shots;
   const n = S.length;
-  const cols = [['Shots', String(n), `${n} shots with a detected release, of ${state.meta.n_sequences ?? n} sequences`]];
-  if (has(S, 'btp')) {
-    const k = S.filter((s) => s.btp > 0).length;
-    cols.push(['Set before the release', `${k} of ${n}`, 'Beat-the-Pass margin above zero: set before the puck left the stick']);
-  } else if (has(S, 'set_time')) {
-    const k = S.filter((s) => s.set_time > 0).length;
-    cols.push(['Set before the release', `${k} of ${n}`, 'Hips under 3 ft/s at the moment of release']);
-  }
-  if (has(S, 'exposed')) cols.push(['Net open at release', fmt('exposed', mean(values(S, 'exposed'))), 'Average share of the net the shooter could see']);
-  if (has(S, 'gap')) {
-    const in2 = Math.round((mean(values(S, 'gap')) / 100) * 3456);
-    cols.push(['Net given away, avg', `${in2} in²`, 'Extra net the shooter could see compared with him exactly on the angle line at his usual depth, same stance. The whole net is 3,456 in².']);
-  }
-  if (has(S, 'btp')) cols.push(['Beat the pass, median', fmt('btp', median(values(S, 'btp'))), METRICS.btp.help]);
-  if (has(S, 'reaction')) cols.push(['Time to spare, median (all shots)', fmt('reaction', median(values(S, 'reaction'))), METRICS.reaction.help]);
-  const head = $('boxscore').tHead.rows[0];
-  const body = $('boxscore').tBodies[0].rows[0];
-  head.replaceChildren();
-  body.replaceChildren();
-  for (const [label, value, title] of cols) {
-    const th = document.createElement('th');
-    th.scope = 'col';
-    th.textContent = label;
-    head.appendChild(th);
-    const td = document.createElement('td');
-    td.textContent = value;
-    td.title = title;
-    td.dataset.label = label;
-    body.appendChild(td);
-  }
-}
+  const cards = [];
 
-function worstArea() {
-  const S = state.shots;
-  const box = $('worst-area');
-  // Lead with the pass: where it beats him, and how often he is set there vs elsewhere.
-  const usePass = has(S, 'btp') && S.some((s) => s.cl_btp === 'h');
-  const key = usePass ? 'btp' : (has(S, 'gap') && S.some((s) => s.cl_gap) ? 'gap' : 'exposed');
-  const hot = S.filter((s) => s[`cl_${key}`] === 'h');
-  const areas = describeArea(hot);
-  if (!areas.length) { box.hidden = true; return; }
-  if (usePass) {
-    const rest = S.filter((s) => s.cl_btp !== 'h');
-    const setCount = (g) => g.filter((s) => s.btp > 0).length;
-    box.textContent = `The pass beats him most on shots from ${areas.join(', and from ')}. He was set before the release on ${setCount(hot)} of ${hot.length} of those, against ${setCount(rest)} of ${rest.length} everywhere else.`;
-  } else {
-    const lead = key === 'gap' ? 'He gives away the most net on shots from' : 'He leaves the most net open on shots from';
-    const there = fmt(key, mean(values(hot, key)));
-    const overall = fmt(key, mean(values(S, key)));
-    box.textContent = `${lead} ${areas.join(', and from ')}. Those shots average ${there}, against ${overall} for the session.`;
+  // 1. How often he beat the pass.
+  const kinds = S.map(outcome);
+  if (kinds.some(Boolean)) {
+    const count = (k) => kinds.filter((x) => x === k).length;
+    const order = ['set', 'off', 'late'].filter((k) => count(k));
+    const cells = [...S].map((s, i) => ({ s, k: kinds[i] })).filter((d) => d.k)
+      .sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
+    const waffle = cells.map(({ s, k }) => `<button type="button" class="cell" style="background:${OUTCOME[k][1]}" data-id="${s.id}" aria-label="Shot ${s.seq}: ${OUTCOME[k][0].toLowerCase()}"></button>`).join('');
+    cards.push(`<article class="takeaway">
+      <h2>He beat the pass on ${count('set')} of ${n} shots</h2>
+      <div class="waffle" role="group" aria-label="One square per shot">${waffle}</div>
+      <ul class="key-list">${order.map((k) => `<li><span class="swatch" style="background:${OUTCOME[k][1]}"></span>${OUTCOME[k][0]}<b>${count(k)}</b></li>`).join('')}</ul>
+    </article>`);
   }
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'link-btn';
-  btn.textContent = 'Show on map';
-  btn.addEventListener('click', () => {
-    state.metric = key;
-    $('metric-select').value = key;
-    resetFilters();
-    refresh();
-    const worst = [...hot].sort((a, b) => badness(key, b[key]) - badness(key, a[key]))[0];
-    if (worst) select(worst.id);
-    $('map-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  box.append(' ', btn);
-  box.hidden = false;
+
+  // 2. Where the pass beats him.
+  const hot = S.filter((s) => s.cl_btp === 'h');
+  const areas = describeArea(hot);
+  if (has(S, 'btp') && areas.length) {
+    const rest = S.filter((s) => s.cl_btp !== 'h');
+    const setN = (g) => g.filter((s) => outcome(s) === 'set').length;
+    const a = setN(hot);
+    const b = setN(rest);
+    const sides = [...new Set(hot.map((x) => x.side))];
+    const headline = areas.length > 1 ? 'The pass beats him most in two spots'
+      : `The pass beats him most from the ${sideLabel(sides[0]).toLowerCase()}`;
+    cards.push(`<article class="takeaway">
+      <h2>${headline}</h2>
+      <p>Shots from ${areas.join(', and from ')}.</p>
+      ${bars([
+        ['From there', pct(a, hot.length), `${a} of ${hot.length} in time`, 'var(--bad)'],
+        ['Everywhere else', pct(b, rest.length), `${b} of ${rest.length} in time`, 'var(--good)'],
+      ])}
+      <button type="button" class="link-btn" id="show-hot">Show these on the rink</button>
+    </article>`);
+  }
+
+  // 3. What being late costs, in net given away against the ideal spot.
+  const key = has(S, 'gap') ? 'gap' : 'exposed';
+  if (has(S, key) && kinds.some((k) => k === 'late')) {
+    const toUnits = key === 'gap' ? (v) => (v / 100) * 3456 : (v) => v;
+    const avg = (k) => toUnits(mean(S.filter((s, i) => kinds[i] === k).map((s) => s[key]).filter(Number.isFinite)));
+    const setV = Math.max(0, avg('set'));
+    const lateV = Math.max(0, avg('late'));
+    const unit = key === 'gap' ? ' sq in' : '%';
+    const max = Math.max(setV, lateV) * 1.1 || 1;
+    cards.push(`<article class="takeaway">
+      <h2>${lateV > setV ? 'Being late costs him net' : 'Being late did not cost him net'}</h2>
+      <p>${key === 'gap'
+        ? 'Extra net the shooter could see, compared with him standing in the ideal spot. The whole net is 3,456 sq in.'
+        : 'Average share of the net the shooter could see when the puck left the stick.'}</p>
+      ${bars([
+        ['Set in time', setV, `${Math.round(setV)}${unit}`, 'var(--good)'],
+        ['Still sliding', lateV, `${Math.round(lateV)}${unit}`, 'var(--bad)'],
+      ], max)}
+    </article>`);
+  }
+
+  const box = $('takeaways');
+  box.innerHTML = cards.join('');
+  box.querySelectorAll('.cell').forEach((c) => c.addEventListener('click', () => select(c.dataset.id, { reveal: true })));
+  const btn = $('show-hot');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      state.metric = 'btp';
+      $('metric-select').value = 'btp';
+      resetFilters();
+      refresh();
+      const worst = [...hot].sort((x, y) => badness('btp', y.btp) - badness('btp', x.btp))[0];
+      if (worst) select(worst.id);
+      $('map-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 }
 
 function resetFilters() {
@@ -121,31 +151,22 @@ function filtered() {
 
 function describeForTip(s) {
   const k = state.metric;
-  return `${sideLabel(s.side).toLowerCase()}, ${Math.round(s.dist)} ft. ${METRICS[k].label} ${fmt(k, s[k])}`;
+  return `${sideLabel(s.side).toLowerCase()}, ${Math.round(s.dist)} ft out. ${METRICS[k].label}: ${fmt(k, s[k])}`;
 }
 
 function legend() {
   const k = state.metric;
   const m = METRICS[k];
-  const b = values(state.shots, k).sort((x, y) => x - y);
-  const q = (p) => b[Math.round((b.length - 1) * p)];
-  const ends = m.worse === -1 ? [q(0.95), q(0.05)] : [q(0.05), q(0.95)];
-  const counts = { h: 0, c: 0 };
-  for (const s of state.shots) if (s[`cl_${k}`]) counts[s[`cl_${k}`]] += 1;
+  const hot = state.shots.filter((s) => s[`cl_${k}`] === 'h').length;
   const stops = [0, 0.25, 0.5, 0.75, 1].map((t) => `${ramp(t)} ${t * 100}%`).join(',');
-  const L = $('legend');
-  L.innerHTML = `
+  $('legend').innerHTML = `
     <div class="scale">
-      <span class="scale-end">Better<br><b>${fmt(k, ends[0])}</b></span>
+      <span class="scale-end">Better than his usual</span>
       <span class="scale-bar" style="background:linear-gradient(to right,${stops})"></span>
-      <span class="scale-end">Worse<br><b>${fmt(k, ends[1])}</b></span>
+      <span class="scale-end">Worse</span>
     </div>
-    <ul class="shapes">
-      <li><svg viewBox="-2 -2 4 4" aria-hidden="true"><path d="M0,-1.5 L1.5,0 L0,1.5 L-1.5,0Z" class="k-hot"/></svg>Hot spot area, ${counts.h} shots</li>
-      <li><svg viewBox="-2 -2 4 4" aria-hidden="true"><rect x="-1.05" y="-1.05" width="2.1" height="2.1" class="k-cold"/></svg>Cold spot area, ${counts.c} shots</li>
-      <li><svg viewBox="-2 -2 4 4" aria-hidden="true"><circle r="1.05" class="k-ns"/></svg>Neither</li>
-    </ul>
-    <p class="method">${m.label} at each release point. Hot and cold spots: clusters of worse or better reps than chance would give (${state.meta.hotspot_method ?? 'Getis-Ord Gi*'}).</p>`;
+    ${hot ? `<p class="legend-note"><span class="halo-key"></span>Shaded patches are trouble spots: shots there went worse than chance would explain (${hot} shots).</p>` : ''}
+    <p class="legend-note">Each dot is one shot, placed where it was taken from. Colour shows ${m.plain ? m.plain.toLowerCase() : m.label.toLowerCase()}.</p>`;
 }
 
 function table(list) {
@@ -159,12 +180,12 @@ function table(list) {
     tr.dataset.id = s.id;
     tr.setAttribute('aria-selected', String(s.id === state.selected));
     const cl = s[`cl_${k}`];
-    const shape = cl === 'h' ? '<path d="M0,-1.6 L1.6,0 L0,1.6 L-1.6,0Z"/>' : cl === 'c' ? '<rect x="-1.15" y="-1.15" width="2.3" height="2.3"/>' : '<circle r="1.15"/>';
-    const where = cl === 'h' ? 'in a hot spot area' : cl === 'c' ? 'in a cold spot area' : '';
+    const shape = '<circle r="1.3"/>';
+    const where = cl === 'h' ? 'in a trouble spot' : '';
     tr.innerHTML = `<td>${s.seq}</td><td>${s.side === 'left' ? 'Left' : 'Right'}</td>
       <td class="num">${Number.isFinite(s.dist) ? Math.round(s.dist) : '—'}</td>
       <td class="num">${Number.isFinite(s.angle) ? `${Math.round(s.angle)}°` : '—'}</td>
-      <td class="num">${fmt(k, s[k])}<svg class="chip" viewBox="-2 -2 4 4" role="img" aria-label="${where || 'no cluster'}"><g fill="${colour(s)}">${shape}</g></svg></td>`;
+      <td class="num">${fmt(k, s[k])}<svg class="chip" viewBox="-2 -2 4 4" role="img" aria-label="${where || 'not in a trouble spot'}"><g fill="${colour(s)}">${shape}</g></svg></td>`;
     tr.addEventListener('click', () => select(s.id, { reveal: true }));
     tr.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(s.id, { reveal: true }); }
@@ -172,6 +193,7 @@ function table(list) {
     body.appendChild(tr);
   }
   $('reps-empty').hidden = list.length > 0;
+  $('reps-count').textContent = `(${list.length})`;
 }
 
 function refresh() {
@@ -188,22 +210,76 @@ function refresh() {
 }
 
 function facts(s) {
-  const dl = $('shot-facts');
-  dl.replaceChildren();
-  const items = [
-    ['Side', s.goalie_side ? `${sideLabel(s.side)}, ${s.goalie_side} side` : sideLabel(s.side)],
-    ['Distance', Number.isFinite(s.dist) ? `${Math.round(s.dist)} ft` : '—'],
-    ['Angle', Number.isFinite(s.angle) ? `${Math.round(s.angle)}°` : '—'],
-    ['Speed', Number.isFinite(s.speed) ? `${Math.round(s.speed * 0.6818)} mph` : '—'],
-    ['Result', s.on_net === true ? 'On net' : s.on_net === false ? 'Missed' : '—'],
-  ];
-  if (s.saving_part) items.push(['Closest part', s.saving_part.replace('_', ' ')]);
-  for (const [k, v] of items) {
-    const div = document.createElement('div');
-    div.innerHTML = '<dt></dt><dd></dd>';
-    div.firstChild.textContent = k;
-    div.lastChild.textContent = v;
-    dl.appendChild(div);
+  const bits = [];
+  bits.push(`From the ${sideLabel(s.side).toLowerCase()}`);
+  if (Number.isFinite(s.dist)) bits.push(`${Math.round(s.dist)} ft out`);
+  if (Number.isFinite(s.speed)) bits.push(`${Math.round(s.speed * 0.6818)} mph`);
+  let line = `${bits.join(', ')}.`;
+  if (s.on_net === true) line += s.saving_part ? ` On net, closest to his ${s.saving_part.replace('_', ' ')}.` : ' On net.';
+  else if (s.on_net === false) line += ' Missed the net.';
+  $('shot-line').textContent = line;
+}
+
+
+function verdicts(s) {
+  // Was he ready?
+  const k = outcome(s);
+  const call = $('ready-call');
+  const track = $('ready-track');
+  call.dataset.tone = k ?? '';
+  if (k === 'set') {
+    call.textContent = 'Yes';
+    $('ready-note').textContent = Number.isFinite(s.btp) ? `Set ${s.btp.toFixed(2)} s before the shot.` : 'Set before the shot.';
+  } else if (k === 'off') {
+    call.textContent = 'Set, wrong spot';
+    $('ready-note').textContent = 'He stopped moving in time, but not on the line between the puck and the net.';
+  } else if (k === 'late') {
+    call.textContent = 'No';
+    $('ready-note').textContent = Number.isFinite(s.btp) ? `Still sliding ${Math.abs(s.btp).toFixed(2)} s after the puck left the stick.` : 'Still sliding when the shot came.';
+  } else {
+    call.textContent = '—';
+    $('ready-note').textContent = '';
+  }
+  // timeline: -0.5 s (late) .. +1 s (early), shot at the zero mark
+  const lo = -0.5;
+  const hi = 1;
+  const x = (v) => ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * 100;
+  if (Number.isFinite(s.btp)) {
+    const a = x(Math.min(0, s.btp));
+    const b = x(Math.max(0, s.btp));
+    track.innerHTML = `<span class="rt-zero" style="left:${x(0)}%"></span>
+      <span class="rt-fill" style="left:${a}%;width:${b - a}%;background:${{ set: 'var(--good)', off: 'var(--warn)', late: 'var(--bad)' }[k] ?? 'var(--muted)'}"></span>
+      <span class="rt-end rt-late">Late</span><span class="rt-shot" style="left:${x(0)}%">Shot</span><span class="rt-end rt-early">Early</span>`;
+    track.hidden = false;
+  } else track.hidden = true;
+
+  // Net open
+  $('net-call').textContent = Number.isFinite(s.exposed) ? `${Math.round(s.exposed)}% open` : '—';
+
+  // Right spot: how far off the angle line, short side right, far side left
+  const g = $('spot-gauge');
+  g.replaceChildren();
+  const c = s.centering;
+  const spot = $('spot-call');
+  if (Number.isFinite(c)) {
+    const off = Math.abs(c);
+    spot.textContent = off < 0.25 ? 'On the line' : `${off.toFixed(1)} ft off`;
+    spot.dataset.tone = off < 0.25 ? 'set' : off < 0.6 ? 'off' : 'late';
+    const X = (v) => 110 + Math.max(-2, Math.min(2, v)) * 48;
+    g.innerHTML = `<line class="sg-track" x1="14" y1="30" x2="206" y2="30"/>
+      <rect class="sg-ok" x="${X(-0.25)}" y="24" width="${X(0.25) - X(-0.25)}" height="12" rx="2"/>
+      <line class="sg-line" x1="110" y1="16" x2="110" y2="44"/>
+      <circle class="sg-dot" cx="${X(c)}" cy="30" r="7"/>
+      <text class="sg-lab" x="14" y="60">Far post</text><text class="sg-lab" x="110" y="60" text-anchor="middle">On the line</text><text class="sg-lab" x="206" y="60" text-anchor="end">Near post</text>`;
+    g.setAttribute('aria-label', spot.textContent);
+    const notes = [];
+    if (off >= 0.25) notes.push(`Off the line toward the ${c > 0 ? 'near' : 'far'} post${c < 0 ? ', so he slid past it' : ''}.`);
+    if (Number.isFinite(s.depth_err) && Math.abs(s.depth_err) >= 0.3) notes.push(`${Math.abs(s.depth_err).toFixed(1)} ft ${s.depth_err > 0 ? 'further out than' : 'deeper than'} his usual depth.`);
+    if (Number.isFinite(s.gap) && s.gap > 0.5) notes.push(`That gave away about ${Math.round((s.gap / 100) * 3456)} square inches of net.`);
+    $('spot-note').textContent = notes.join(' ') || 'Right where he should be for this shot.';
+  } else {
+    spot.textContent = '—';
+    $('spot-note').textContent = '';
   }
 }
 
@@ -263,6 +339,7 @@ async function select(id, { reveal = false } = {}) {
   history.replaceState(null, '', `#${id.split('_').pop()}`);
   $('shot-title').textContent = `Shot ${s.seq}`;
   facts(s);
+  verdicts(s);
   metricRows(s);
   renderShooterView($('shooterview'), $('sv-caption'), s, state.sil[id]);
   refresh();
@@ -330,7 +407,7 @@ function wireControls() {
     if (!has(state.shots, k)) continue;
     const o = document.createElement('option');
     o.value = k;
-    o.textContent = METRICS[k].label;
+    o.textContent = METRICS[k].plain ?? METRICS[k].label;
     sel.appendChild(o);
   }
   sel.value = state.metric;
@@ -373,7 +450,7 @@ function wireControls() {
 async function startReplay() {
   const stage = $('stage');
   try {
-    const { createReplay } = await import('./replay3d.js');
+    const { createReplay } = await import('./views/replay3d.js');
     replay = createReplay({
       stage,
       play: $('play'),
@@ -402,16 +479,15 @@ async function main() {
     state.shots = data.shots;
     state.sil = sil;
   } catch (err) {
-    $('session-line').textContent = 'Could not load the shot data. Regenerate app/data with creasegis.export_app.';
+    $('session-line').textContent = 'The shot data did not load. Rebuild app/data with python -m creasegis.export_app.';
     return;
   }
   $('set-speed').textContent = state.meta.set_speed_fps ?? 3;
   state.metric = MAP_ORDER.find((k) => has(state.shots, k)) ?? 'exposed';
   iceMap = createIceMap($('icemap'), $('map-tip'), (id) => select(id, { reveal: true }));
   sessionLine();
-  boxScore();
-  worstArea();
   wireControls();
+  takeaways();
   wireTips();
   refresh();
   startReplay();

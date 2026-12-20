@@ -1,0 +1,9 @@
+# Only the static coach app in app/ is deployed. Leave out the Python
+# pipeline so Vercel doesn't detect a Python project. Leading slashes keep
+# these to the repo root, so app/data/ still ships.
+/requirements.txt
+/src/
+/sql/
+/data/
+/reports/
+/docs/
