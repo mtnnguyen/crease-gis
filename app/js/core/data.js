@@ -29,6 +29,14 @@ export const METRICS = {
     label: 'Net open if ideal', unit: '%', worse: 1, dp: 1,
     help: 'Net the shooter would have seen if he had been exactly on the angle line at his usual depth, in the same stance.',
   },
+  xgoal: {
+    label: 'Scoring chance', unit: '%', worse: 1, dp: 0,
+    help: "How many of 100 shots, spread the way this drill's shooters actually shoot, would hit the net he left open at release. It's before he reacts, so it's a chance, not a goal.",
+  },
+  xgoal_ideal: {
+    label: 'Scoring chance if ideal', unit: '%', worse: 1, dp: 0,
+    help: 'The same chance with him in the ideal spot, in the same stance.',
+  },
   gap: {
     label: 'Positioning gap', plain: 'Net given away by his position', unit: '%', worse: 1, dp: 1, signed: true, map: true,
     help: 'How much more net he gave away than if he had been exactly on the angle line at his usual depth. Negative means his spot covered more than that.',
@@ -89,7 +97,7 @@ export const METRICS = {
 
 export const MAP_ORDER = ['btp', 'gap', 'exposed', 'threat', 'readiness', 'reaction'];
 export const CARD_GROUPS = [
-  ['Position at release', ['exposed', 'ghost', 'gap', 'gap_angle', 'gap_depth', 'squareness', 'centering', 'depth']],
+  ['Position at release', ['exposed', 'ghost', 'xgoal', 'xgoal_ideal', 'gap', 'gap_angle', 'gap_depth', 'squareness', 'centering', 'depth']],
   ['Timing', ['btp', 'xready', 'set_time', 'readiness', 'reaction', 'exposed_arrival']],
   ['The shot', ['threat']],
 ];
