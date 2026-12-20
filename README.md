@@ -48,7 +48,7 @@ A static site in `app/` with no build step.
 cd app && python -m http.server 8000   # then open http://localhost:8000
 ```
 
-Deploy on Vercel by importing the repo with `app/` as the root directory, framework preset "Other", and no build command. Keyboard: space plays or pauses, the arrow keys step frames, and j and k move between shots.
+Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/new) and clicking Deploy: `vercel.json` already sets `app/` as the output directory with no build step, so keep the default settings. Every push to `main` redeploys the site. Keyboard: space plays or pauses, the arrow keys step frames, and j and k move between shots.
 
 ## Repository layout
 
