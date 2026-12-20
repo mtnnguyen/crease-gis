@@ -1,0 +1,10 @@
+estimate,value_in2,lo90,hi90,value_pct_of_net
+gap_when_set_in2,16.74,-3.89,36.92,0.48
+gap_when_not_set_in2,112.74,63.38,168.12,3.26
+cost_of_not_being_set_in2,96.0,42.58,155.49,2.78
+expected_gap_at_5ft_in2,29.36,8.73,50.16,0.85
+expected_gap_at_20ft_in2,65.9,35.37,101.13,1.91
+late_cost_at_5ft_in2,12.62,3.53,25.01,0.37
+late_cost_at_20ft_in2,49.16,19.72,84.39,1.42
+mean_late_cost_per_pass_in2,30.43,12.85,49.99,0.88
+cost_of_not_being_set_trimmed_in2,92.79,43.48,154.06,2.68
