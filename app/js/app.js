@@ -268,6 +268,13 @@ function verdicts(s) {
 
   // Net open
   $('net-call').textContent = Number.isFinite(s.exposed) ? `${Math.round(s.exposed)}% open` : '—';
+  const ng = $('net-goal');
+  if (Number.isFinite(s.xgoal)) {
+    const now = Math.round(s.xgoal);
+    const ideal = Number.isFinite(s.xgoal_ideal) ? Math.round(s.xgoal_ideal) : null;
+    ng.innerHTML = `About <b>${now} in 100</b> shots like this would find open net${ideal !== null ? `, against ${ideal} in 100 from the ideal spot` : ''}.`;
+    ng.hidden = false;
+  } else ng.hidden = true;
 
   // Right spot: how far off the angle line, short side right, far side left
   const g = $('spot-gauge');

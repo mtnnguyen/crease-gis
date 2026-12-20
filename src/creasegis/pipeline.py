@@ -27,6 +27,7 @@ STEPS = [
     "time_budget",          # read, push and settle time; push efficiency vs his best
     "expected_ready",       # chance he is set in time given the pass width
     "time_split",           # do early-practice findings hold in the late shots?
+    "goals",                # open net turned into a scoring chance
     "scouting_report",      # one-page PDF for the coach
     "export_app",           # JSON for the web app
 ]
