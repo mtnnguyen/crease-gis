@@ -38,8 +38,14 @@ def shot_files(raw_dir: Path = RAW_DIR) -> list[Path]:
 
 
 def load_all(raw_dir: Path = RAW_DIR) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    files = shot_files(raw_dir)
+    if not files:
+        raise FileNotFoundError(
+            f"No SPL shot files (*/*/HK_GL_*.json) in {raw_dir}. "
+            "Download them with: PYTHONPATH=src python -m creasegis.fetch_data"
+        )
     shot_rows, frame_rows, joint_rows = [], [], []
-    for path in shot_files(raw_dir):
+    for path in files:
         d = json.loads(path.read_text())
         m = d["metadata"]
         shot_id = f'{m["participant_id"]}_{m["shot_number"]}'

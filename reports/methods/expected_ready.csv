@@ -1,7 +1,0 @@
-term,coef_per_sd,sd,lo90,hi90,p_positive,unit,odds_ratio_per_unit,input_sd,model
-intercept,0.8556,0.2705,0.4106,1.3006,0.9992,,,,pass width (used)
-pass_lateral_ft,-0.7063,0.2733,-1.1558,-0.2568,0.0049,ft,0.8789,5.4698,pass width (used)
-intercept,0.854,0.2703,0.4093,1.2987,0.9992,,,,"pass width, time to shoot, side (tested)"
-pass_lateral_ft,-0.7145,0.2772,-1.1705,-0.2585,0.005,ft,0.8776,5.4698,"pass width, time to shoot, side (tested)"
-time_to_shoot_s,0.0872,0.2595,-0.3397,0.514,0.6315,s,1.2068,0.4636,"pass width, time to shoot, side (tested)"
-blocker_side,0.0334,0.2631,-0.3994,0.4662,0.5505,blocker vs glove,1.0691,0.4996,"pass width, time to shoot, side (tested)"

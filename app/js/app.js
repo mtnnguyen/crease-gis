@@ -240,17 +240,6 @@ function verdicts(s) {
     call.textContent = '—';
     $('ready-note').textContent = '';
   }
-  // expected ready: how often he beats a pass this wide (model fitted on his other shots)
-  const ex = $('ready-expect');
-  if (Number.isFinite(s.xready) && k) {
-    const xr = Math.round(s.xready);
-    let judge = '';
-    if (k === 'set' && xr < 50) judge = ' A hard one, and he beat it.';
-    else if (k !== 'set' && xr >= 75) judge = ' He usually beats this one, so it is worth a look on video.';
-    ex.innerHTML = `<span class="expect-bar"><span style="width:${xr}%"></span></span>On passes this wide he is set in time about <b>${xr}%</b> of the time.${judge}`;
-    ex.hidden = false;
-  } else ex.hidden = true;
-
   // timeline: -0.5 s (late) .. +1 s (early), shot at the zero mark
   const lo = -0.5;
   const hi = 1;

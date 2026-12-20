@@ -1,4 +1,0 @@
-model,auc,brier,log_loss
-pass width (used),0.6661,0.2041,0.596
-"pass width, time to shoot, side (tested)",0.6026,0.2159,0.6262
-base rate (no skill),0.5,0.2218,0.6371
