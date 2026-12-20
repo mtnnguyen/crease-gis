@@ -31,6 +31,7 @@ The drills, example shots and every test are in [reports/coach_findings.md](repo
 - **Isochrones (Reaction Margin).** Travel-time zones in the save plane, from his own measured movement speeds, give how much time he had to spare on each shot. [reachability.md](reports/methods/reachability.md)
 - **Tracking quality, readiness and fatigue.** Glitch frames are flagged from body segments that should stay a constant length. There is no sign of fatigue once shot side and shot mix are accounted for. [stats.md](reports/methods/stats.md)
 - **Robustness.** [robustness.py](src/creasegis/robustness.py) rechecks the shot-line validation, shot distance behind findings 1 and 4, depth against a fixed standard, the over-slide under a tracking offset, Gi* with false-discovery-rate correction, release-frame stability and whether the ideal spot was reachable (it was, on every rep). Results: `reports/methods/robustness.csv`.
+- **Time-split check.** Each side's block of shots is split into early and late halves, so both halves hold both sides, and every finding is retested on the late shots with tests fixed in advance. All five point the same way in both halves. Long passes, the over-slide and the blocker-side depth hold on the late shots alone (p ≤ 0.004). The expected ready model, fitted on early shots only, ranks the late ones with AUC 0.83. The cost of being late has only 4 still-sliding reps in the late half, too few to test. [time_split.md](reports/methods/time_split.md)
 - **SQL warehouse.** Shots, frames and joints are loaded into DuckDB with views for goalie centre, stance, release snapshots and segment lengths ([01_views.sql](sql/01_views.sql)). The per-shot results load into the same database, and coach views on them ([02_coach.sql](sql/02_coach.sql)) give the set rate by pass width, how each rep ended (set, still moving or stopped off the line) and the clip lists in the scouting report.
 
 ## Run it
@@ -69,6 +70,7 @@ Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/ne
 | `src/creasegis/quality.py`, `readiness.py`, `fatigue.py` | Tracking audit, readiness score, within-practice change |
 | `src/creasegis/expected_ready.py` | Expected ready model: chance he is set in time given the pass |
 | `src/creasegis/expected_cost.py` | Expected cost per pass: net a pass is expected to cost him, against what it did |
+| `src/creasegis/time_split.py` | Retests the findings on late-practice shots |
 | `src/creasegis/coach_report.py` | Builds `data/derived/shot_report.csv` and the findings tests |
 | `src/creasegis/scouting_report.py` | One-page report for the coach |
 | `src/creasegis/pipeline.py` | Runs everything in order |

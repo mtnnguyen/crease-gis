@@ -13,7 +13,7 @@ src/creasegis/             Python pipeline, run in order by pipeline.py
   ingest      fetch_data, load, events, warehouse
   analysis    quality, tracks, viewshed, positioning, beat_the_pass,
               reachability, hotspots, readiness, fatigue, time_budget, robustness,
-              expected_ready, expected_cost
+              expected_ready, expected_cost, time_split
   reporting   coach_report, coach_figures, viewshed_plots, reachability_report,
               scouting_report
   export      export_app
@@ -36,7 +36,7 @@ app/                       static web app, no build step
 | Layer | Modules | Writes |
 |---|---|---|
 | Ingest | `fetch_data`, `load`, `events`, `warehouse` | `data/raw/`, DuckDB tables |
-| Analysis | `quality`, `tracks` (cleaned goalie paths), `viewshed`, `positioning`, `beat_the_pass`, `reachability`, `hotspots`, `readiness`, `fatigue`, `time_budget`, `robustness`, `expected_ready` and `expected_cost` (models) | `data/derived/*.csv`, `reports/methods/*.csv` |
+| Analysis | `quality`, `tracks` (cleaned goalie paths), `viewshed`, `positioning`, `beat_the_pass`, `reachability`, `hotspots`, `readiness`, `fatigue`, `time_budget`, `robustness`, `expected_ready` and `expected_cost` (models), `time_split` | `data/derived/*.csv`, `reports/methods/*.csv` |
 | Reporting | `coach_report`, `coach_figures`, `viewshed_plots`, `reachability_report`, `scouting_report` | `data/derived/shot_report.csv`, `reports/` |
 | Export | `export_app` | `app/data/` |
 
