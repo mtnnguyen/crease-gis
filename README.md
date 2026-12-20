@@ -1,6 +1,8 @@
-# Crease GIS
+# Late to the Party: Shot Difficulty
 
-Goalie positioning analysis for coaches, built with GIS methods on 3D goalie and puck tracking. Stathletes Big Data Cup 2027.
+**Research area: Shot Difficulty** (Stathletes Big Data Cup 2027)
+
+How much harder a shot gets when the goalie arrives late from the pass. Goalie positioning analysis for coaches, built with GIS methods on 3D goalie and puck tracking. The code lives in the `creasegis` package.
 
 **Live app: [crease-gis.vercel.app](https://crease-gis.vercel.app)**
 

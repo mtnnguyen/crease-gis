@@ -89,6 +89,8 @@ button, select, input { font: inherit; color: inherit; }
 
 .repo { flex: none; font-size: 14px; }
 
+.research-area { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+
 main { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
 
 /* primer for people new to hockey */
