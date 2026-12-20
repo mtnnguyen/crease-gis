@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createGoalieGear } from './goalie.js';
+import { createGoalie } from './goalie.js';
 import { createSkater } from './skater.js';
 
 const GOAL_X = 89;
@@ -13,13 +13,18 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 
 const v3 = (x, y, z) => new THREE.Vector3(x, z, -y);
 
-// [joint a, joint b, radius ft]; -1 = head centre, -2 = point on the ice under joint a
-const BONES = [
-  [5, -1, 0.16], [5, 6, 0.24], [5, 7, 0.24], [6, 8, 0.25], [8, 10, 0.22], [7, 9, 0.25], [9, 11, 0.22],
-  [5, 12, 0.5], [12, 13, 0.3], [12, 14, 0.3], [6, 13, 0.14], [7, 14, 0.14],
-  [13, 15, 0.34], [15, 17, 0.24], [14, 16, 0.34], [16, 18, 0.24], [17, -2, 0.2], [18, -2, 0.2],
-];
-const JOINT_R = { 6: 0.3, 7: 0.3, 8: 0.25, 9: 0.25, 10: 0.2, 11: 0.2, 12: 0.5, 13: 0.32, 14: 0.32, 15: 0.3, 16: 0.3, 17: 0.22, 18: 0.22 };
+const MAX_PUCK_GAP_S = 0.07;   // join tracked puck positions only when no more than 2 frames apart
+
+// Way his chest faces: perpendicular to the shoulder line, pointing out of the net.
+function facing(J) {
+  const [lx, ly] = J[6];
+  const [rx, ry] = J[7];
+  let nx = -(ry - ly);
+  let ny = rx - lx;
+  if (nx > 0) { nx = -nx; ny = -ny; }
+  const len = Math.hypot(nx, ny) || 1;
+  return [nx / len, ny / len];
+}
 
 function drawIce(ctx, s) {
   // canvas covers rink x 40..100, y -42.5..42.5
@@ -175,42 +180,12 @@ export function createReplay(ui) {
   buildRink(scene, renderer);
   buildNet(scene);
 
-  const bodyMat = new THREE.MeshStandardMaterial({ color: NAVY, roughness: 0.6 });
-  const cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
-  const sph = new THREE.SphereGeometry(1, 18, 12);
-  const body = new THREE.Group();
-  const boneMeshes = BONES.map(() => {
-    const m = new THREE.Mesh(cyl, bodyMat);
-    body.add(m);
-    return m;
-  });
-  const jointMeshes = Object.keys(JOINT_R).map((j) => {
-    const m = new THREE.Mesh(sph, bodyMat);
-    m.scale.setScalar(JOINT_R[j]);
-    m.userData.j = Number(j);
-    body.add(m);
-    return m;
-  });
-  const head = new THREE.Mesh(sph, new THREE.MeshStandardMaterial({ color: 0x34496b, roughness: 0.5 }));
-  head.scale.setScalar(0.3);
-  body.add(head);
-  scene.add(body);
-  const gear = createGoalieGear(scene);
+  const goalie = createGoalie(scene);
   const skater = createSkater(scene);
 
   // ideal position at release (same stance moved onto the angle line at his usual depth)
-  const ghostMat = new THREE.MeshStandardMaterial({ color: 0x1f5f9e, transparent: true, opacity: 0.28, depthWrite: false });
-  const ghost = new THREE.Group();
-  const ghostBones = BONES.map(() => {
-    const m = new THREE.Mesh(cyl, ghostMat);
-    ghost.add(m);
-    return m;
-  });
-  const ghostHead = new THREE.Mesh(sph, ghostMat);
-  ghostHead.scale.setScalar(0.42);
-  ghost.add(ghostHead);
+  const ghost = createGoalie(scene, { ghost: true });
   ghost.visible = false;
-  scene.add(ghost);
 
   const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.083, 24), new THREE.MeshStandardMaterial({ color: 0x111111 }));
   scene.add(puck);
@@ -230,6 +205,12 @@ export function createReplay(ui) {
   const target = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.22, 32), new THREE.MeshBasicMaterial({ color: RED, side: THREE.DoubleSide }));
   target.rotation.y = -Math.PI / 2;
   scene.add(releaseRing, target);
+  // brief ring where the puck meets the goalie or the frame
+  const impactMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthTest: false });
+  const impact = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.24, 32), impactMat);
+  impact.renderOrder = 3;
+  impact.visible = false;
+  scene.add(impact);
 
   let track = null;
   let n = 0;
@@ -241,6 +222,7 @@ export function createReplay(ui) {
   let tween = null;
   let view = 'behind';
   let lastPuck = null;
+  let puckKeys = [];     // tracked puck positions plus the rebuilt contact point, by time
 
   function resize() {
     const w = stage.clientWidth;
@@ -253,13 +235,44 @@ export function createReplay(ui) {
   }
   new ResizeObserver(resize).observe(stage);
 
+  // Smooth curve through the tracked frames (Catmull-Rom): it passes through
+  // every tracked position, without the corners straight lines leave at 30 Hz.
   function joint(i, f, k) {
-    const a = track.j[i];
-    const b = track.j[Math.min(i + 1, n - 1)];
-    const x = a[k * 3] + (b[k * 3] - a[k * 3]) * f;
-    const y = a[k * 3 + 1] + (b[k * 3 + 1] - a[k * 3 + 1]) * f;
-    const z = a[k * 3 + 2] + (b[k * 3 + 2] - a[k * 3 + 2]) * f;
-    return [x, y, z];
+    const a = track.j[Math.max(i - 1, 0)];
+    const b = track.j[i];
+    const c = track.j[Math.min(i + 1, n - 1)];
+    const d = track.j[Math.min(i + 2, n - 1)];
+    const f2 = f * f;
+    const f3 = f2 * f;
+    const out = [0, 0, 0];
+    for (let m = 0; m < 3; m += 1) {
+      const p0 = a[k * 3 + m]; const p1 = b[k * 3 + m]; const p2 = c[k * 3 + m]; const p3 = d[k * 3 + m];
+      out[m] = 0.5 * ((2 * p1) + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 + (-p0 + 3 * p1 - 3 * p2 + p3) * f3);
+    }
+    return out;
+  }
+
+  // Puck at time t: straight between neighbouring positions, hidden across longer gaps.
+  function puckAt(t) {
+    const keys = puckKeys;
+    if (!keys.length || t < keys[0].t - 0.017 || t > keys[keys.length - 1].t + 0.017) return null;
+    let lo = 0;
+    let hi = keys.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (keys[mid].t <= t) lo = mid; else hi = mid;
+    }
+    const a = keys[lo];
+    const b = keys[hi];
+    if (t <= a.t) return a.p;
+    if (t >= b.t) return b.p;
+    if (b.t - a.t <= MAX_PUCK_GAP_S) {
+      const k = (t - a.t) / (b.t - a.t);
+      return a.p.map((c, m) => c + (b.p[m] - c) * k);
+    }
+    if (t - a.t < 0.017) return a.p;
+    if (b.t - t < 0.017) return b.p;
+    return null;
   }
 
   function pose() {
@@ -268,49 +281,42 @@ export function createReplay(ui) {
     const J = [];
     for (let k = 0; k < 19; k += 1) J.push(joint(i, f, k));
     const V = J.map(([x, y, z]) => v3(x, y, z));
-    const hc = [0, 3, 4].reduce((acc, k) => acc.add(V[k]), new THREE.Vector3()).divideScalar(3);
-    head.position.copy(hc);
-    BONES.forEach(([a, b, r], idx) => {
-      const pb = b === -1 ? hc : b === -2 ? new THREE.Vector3(V[a].x, 0, V[a].z) : V[b];
-      cylinderBetween(boneMeshes[idx], V[a], pb, r);
-    });
-    for (const m of jointMeshes) m.position.copy(V[m.userData.j]);
+    const t = timeAt(pos);
 
-    // puck: interpolate between tracked frames, hide while occluded
-    const p0 = track.p[i];
-    const p1 = track.p[Math.min(i + 1, n - 1)];
-    let p = null;
-    if (p0 && p1) p = p0.map((c, k) => c + (p1[k] - c) * f);
-    else if (p0 && f < 0.5) p = p0;
-    else if (p1 && f >= 0.5) p = p1;
+    // puck: straight between tracked positions (and the contact point), hidden while occluded
+    const p = puckAt(t);
     puck.visible = !!p;
     if (p) {
       puck.position.copy(v3(p[0], p[1], Math.max(p[2], 0.04)));
       lastPuck = p;
     }
     const seg = [];
-    for (let k = 1; k <= i; k += 1) {
-      const a = track.p[k - 1];
-      const b = track.p[k];
-      if (a && b) seg.push(...v3(a[0], a[1], 0.03).toArray(), ...v3(b[0], b[1], 0.03).toArray());
+    for (let k = 1; k < puckKeys.length && puckKeys[k].t <= t; k += 1) {
+      const a = puckKeys[k - 1];
+      const b = puckKeys[k];
+      if (b.t - a.t <= MAX_PUCK_GAP_S) seg.push(...v3(a.p[0], a.p[1], 0.03).toArray(), ...v3(b.p[0], b.p[1], 0.03).toArray());
     }
     trailGeo.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+
+    const hit = track.hit;
+    const since = hit ? t - hit.t : -1;
+    impact.visible = since >= 0 && since < 0.25;
+    if (impact.visible) {
+      impact.position.copy(v3(...hit.at));
+      impact.lookAt(camera.position);
+      impact.scale.setScalar(1 + since * 8);
+      impactMat.opacity = 0.9 * (1 - since / 0.25);
+    }
 
     // angle line (puck to centre of the net) and chest line (where his shoulders face)
     const puckNow = p || lastPuck;
     angleLine.visible = !!puckNow;
     if (puckNow) setLine(angleLine, v3(puckNow[0], puckNow[1], 0.04), v3(GOAL_X, 0, 0.04));
-    const [lx, ly] = J[6];
-    const [rx, ry] = J[7];
-    let nx = -(ry - ly);
-    let ny = rx - lx;
-    if (nx > 0) { nx = -nx; ny = -ny; }
-    const len = Math.hypot(nx, ny) || 1;
+    const [nx, ny] = facing(J);
     const hip = J[12];
-    chestLine.geometry.setFromPoints([v3(hip[0], hip[1], 0.05), v3(hip[0] + (nx / len) * 7, hip[1] + (ny / len) * 7, 0.05)]);
-    gear.update(V, v3(nx / len, ny / len, 0));
+    chestLine.geometry.setFromPoints([v3(hip[0], hip[1], 0.05), v3(hip[0] + nx * 7, hip[1] + ny * 7, 0.05)]);
+    goalie.update(V, v3(nx, ny, 0), stickAim(t));
 
-    const t = timeAt(pos);
     skater.group.visible = view !== 'shooter';
     const blade = skater.update(pos, t);
     // while he carries it the puck is often hidden from the cameras: keep it on his blade
@@ -324,15 +330,39 @@ export function createReplay(ui) {
     updateReadout(t, i);
   }
 
+  // Low saves near his feet: draw the (untracked) stick blade through the
+  // contact point, easing in and out over a quarter second either side.
+  const STICK_REACH = 2.5;
+  function stickAim(t) {
+    const hit = track.hit;
+    if (!hit || hit.by !== 'goalie' || hit.at[2] > 0.5) return null;
+    const k = 1 - Math.min(1, Math.abs(t - hit.t) / 0.25);
+    if (k <= 0) return null;
+    const at = v3(...hit.at);
+    const i = Math.min(Math.floor(pos), n - 1);
+    const fr = track.j[i];
+    const feet = v3((fr[17 * 3] + fr[18 * 3]) / 2, (fr[17 * 3 + 1] + fr[18 * 3 + 1]) / 2, 0);
+    if (feet.distanceTo(at.clone().setY(0)) > STICK_REACH) return null;
+    return { at, weight: k * k * (3 - 2 * k) };
+  }
+
   function placeGhost(flat) {
-    const V = [];
-    for (let k = 0; k < 19; k += 1) V.push(v3(flat[k * 3], flat[k * 3 + 1], flat[k * 3 + 2]));
-    const hc = [0, 3, 4].reduce((acc, k) => acc.add(V[k]), new THREE.Vector3()).divideScalar(3);
-    ghostHead.position.copy(hc);
-    BONES.forEach(([a, b, r], idx) => {
-      const pb = b === -1 ? hc : b === -2 ? new THREE.Vector3(V[a].x, 0, V[a].z) : V[b];
-      cylinderBetween(ghostBones[idx], V[a], pb, r);
-    });
+    const J = [];
+    for (let k = 0; k < 19; k += 1) J.push([flat[k * 3], flat[k * 3 + 1], flat[k * 3 + 2]]);
+    const [nx, ny] = facing(J);
+    ghost.update(J.map(([x, y, z]) => v3(x, y, z)), v3(nx, ny, 0));
+  }
+
+  // his knee-to-ankle length over the clip, so the pads keep one size
+  function shinLength(tr) {
+    const L = [];
+    for (const fr of tr.j) {
+      for (const [k, a] of [[15, 17], [16, 18]]) {
+        L.push(Math.hypot(fr[k * 3] - fr[a * 3], fr[k * 3 + 1] - fr[a * 3 + 1], fr[k * 3 + 2] - fr[a * 3 + 2]));
+      }
+    }
+    L.sort((x, y) => x - y);
+    return L[Math.floor(L.length / 2)];
   }
 
   function timeAt(p) {
@@ -348,12 +378,18 @@ export function createReplay(ui) {
     if (i < track.rec) label = 'Pass';
     else if (i < track.rel) label = 'Shooter has it';
     else if (i === track.rel && Math.abs(t) < 0.02) label = 'Release';
+    else if (track.hit && t >= track.hit.t) label = hitLabel(track.hit);
     else if (i < track.goal) label = 'Shot';
     else label = 'Puck at the net';
     phase.textContent = label;
     phase.dataset.state = label === 'Release' ? 'release' : '';
     if (document.activeElement !== scrub) scrub.value = pos;
     scrub.setAttribute('aria-valuetext', `${s} seconds from release, ${label}`);
+  }
+
+  function hitLabel(hit) {
+    if (hit.by === 'goalie') return 'Off the goalie';
+    return hit.at[2] > 3.6 ? 'Off the crossbar' : 'Off the post';
   }
 
   function presets() {
@@ -509,6 +545,15 @@ export function createReplay(ui) {
       scrub.max = n - 1;
       scrub.step = 'any';
       lastPuck = null;
+      puckKeys = [];
+      tr.p.forEach((p, k) => { if (p) puckKeys.push({ t: tr.t[k], p }); });
+      if (tr.hit) {
+        puckKeys.push({ t: tr.hit.t, p: tr.hit.at });
+        puckKeys.sort((a, b) => a.t - b.t);
+      }
+      const shin = shinLength(tr);
+      goalie.fit(shin);
+      ghost.fit(shin);
       const [r, g] = tr.line;
       releaseRing.position.copy(v3(r[0], r[1], 0.03));
       target.position.copy(v3(GOAL_X - 0.02, g[1], g[2]));
