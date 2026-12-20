@@ -1,7 +1,8 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadExpected, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
+import { createCostChart } from './views/cost.js';
 import { createExpectedChart } from './views/expected.js';
 import { createIceMap } from './views/icemap.js';
 import { renderShooterView } from './views/shooterview.js';
@@ -14,6 +15,8 @@ const state = {
 };
 let iceMap;
 let xrChart = null;
+let xcChart = null;
+let costShots = null;
 let replay = null;
 let pendingTrack = null;
 let colour = () => '#c9d1da';
@@ -379,6 +382,73 @@ async function modelSection() {
   if (state.selected) xrChart.setSelected(state.selected);
 }
 
+// Expected cost per pass: the net a pass that wide should cost him, against what it did.
+const shotLabel = (id) => {
+  const s = state.shots.find((r) => r.id === id);
+  return `Shot ${s ? s.seq : id.split('_').pop()}`;
+};
+const in2 = (v) => `${Math.round(v)} in²`;
+
+function costThisShot(id) {
+  const box = $('cost-shot');
+  const s = costShots?.get(id);
+  if (!box || !s) return;
+  const [, ft, set, xg, late, actual] = s;
+  const diff = actual - xg;
+  const call = Math.abs(diff) < 25 ? 'about what the pass would lead you to expect'
+    : diff > 0 ? `${in2(diff)} more than expected` : `${in2(-diff)} less than expected`;
+  box.innerHTML = `
+    <p class="fact-big">${in2(xg)} <small>expected, fitted without this shot</small><br>${in2(actual)} <small>given away</small></p>
+    <p>${shotLabel(id)}: the pass went ${ft.toFixed(1)} ft across and he was ${set ? 'set in time' : 'not set in time'}. ${in2(late)} of the expected cost comes from the chance he isn't set on a pass that wide. He gave away ${call}.</p>`;
+}
+
+async function costSection() {
+  let d;
+  try {
+    d = await loadCost();
+  } catch (err) {
+    return;   // no model output yet: leave the section hidden
+  }
+  costShots = new Map(d.shots.map((r) => [r[0], r]));
+  $('cost').hidden = false;   // shown first so the chart can measure its width
+  xcChart = createCostChart($('xc-chart'), d);
+  const a5 = d.at_ft['5'];
+  const a20 = d.at_ft['20'];
+  const [c, clo, chi] = d.cost_not_set;
+  $('cost-facts').innerHTML = `
+    <div class="fact">
+      <p class="fact-big">${in2(a5.late[0])} <small>on a 5 ft pass</small><br>${in2(a20.late[0])} <small>on a 20 ft pass</small></p>
+      <p>Expected net the pass costs him through not being set in time (90% intervals ${Math.round(a5.late[1])} to ${Math.round(a5.late[2])} and ${Math.round(a20.late[1])} to ${Math.round(a20.late[2])}). On the average pass in this practice it's ${in2(d.mean_late[0])} of the ${in2(mean(d.shots.map((r) => r[5])))} he gave away.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${in2(c)} <small>more when not set</small></p>
+      <p>He gives away ${in2(d.gap_not_set[0])} on average when he isn't set in time and ${in2(d.gap_set[0])} when he is (90% interval for the difference ${Math.round(clo)} to ${Math.round(chi)} in²). The whole net is ${d.net_in2.toLocaleString('en')} in².</p>
+    </div>
+    <div class="fact" id="cost-shot"></div>
+    <p class="fact-fine">Good as a rating of how hard a pass is and as an average over many passes. It can't call a single rep: on shots it hadn't seen, its error (${d.fit.rmse} in²) is no better than using his average gap (${d.fit.rmse_base} in²), because most of the rep-to-rep spread isn't about timing. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/expected_cost.md">How it works</a></p>`;
+
+  const worst = [...d.shots].sort((p, q) => (q[5] - q[3]) - (p[5] - p[3])).slice(0, 5);
+  $('cost-reps').innerHTML = `
+    <h3 class="cost-reps-title">Gave away the most net beyond what the pass explains</h3>
+    <ol class="cost-list">${worst.map(([id, ft, set, xg, , actual]) => `
+      <li><button type="button" data-id="${id}">
+        <span class="cl-shot">${shotLabel(id)}</span>
+        <span class="cl-detail">${ft.toFixed(1)} ft pass, ${set ? 'set' : 'not set'}</span>
+        <span class="cl-num">${in2(actual)} <small>vs ${in2(xg)} expected</small></span>
+      </button></li>`).join('')}
+    </ol>`;
+  $('cost-reps').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-id]');
+    if (!b) return;
+    select(b.dataset.id);
+    $('shot-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  if (state.selected) {
+    xcChart.setSelected(state.selected, shotLabel(state.selected));
+    costThisShot(state.selected);
+  }
+}
+
 const stacked = window.matchMedia('(max-width: 1180px)');
 
 async function select(id, { reveal = false } = {}) {
@@ -393,6 +463,8 @@ async function select(id, { reveal = false } = {}) {
   metricRows(s);
   renderShooterView($('shooterview'), $('sv-caption'), s, state.sil[id]);
   xrChart?.setSelected(id);
+  xcChart?.setSelected(id, shotLabel(id));
+  costThisShot(id);
   refresh();
   const row = $('reps').querySelector(`tr[data-id="${id}"]`);
   if (row) row.scrollIntoView({ block: 'nearest' });
@@ -546,6 +618,7 @@ async function main() {
   const start = state.shots.find((s) => s.id.endsWith(`_${fromHash}`)) ?? state.list[0];
   if (start) select(start.id);
   modelSection();
+  costSection();
 }
 
 main();
