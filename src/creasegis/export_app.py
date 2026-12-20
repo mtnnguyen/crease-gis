@@ -2,7 +2,8 @@
 
 Outputs (app/data/):
   shots.json        one record per detected shot: location, metrics, hot/cold clusters
-  tracks/<id>.json  30 Hz cleaned goalie keypoints, puck, hip speed, release index, shot line
+  tracks/<id>.json  30 Hz cleaned goalie keypoints, puck, hip speed, release index, shot line,
+                    and where the shot first hit the goalie or the frame (contact.py)
   silhouettes.json  goalie shadow and exposed net on the net plane at release (shooter's view)
 
 Metrics come from data/derived/shot_report.csv when it exists. Columns it lacks
@@ -24,6 +25,7 @@ import pandas as pd
 from scipy.signal import savgol_filter
 from shapely.geometry import MultiPolygon, Polygon, box
 
+from .contact import find_contact
 from .events import detect_all
 from .hotspots import K, PERMUTATIONS, SEED
 from .load import CROSSBAR_Z, GOAL_LINE_X, JOINTS, POST_Y, REPO_ROOT, joint_array, load_all
@@ -268,6 +270,9 @@ def export_tracks(frames: pd.DataFrame, joints: pd.DataFrame, events: pd.DataFra
         }
         if ghost is not None:
             track["ghost"] = r2(ghost.ravel())
+        hit = find_contact(f, arr, e.release_t, e.goal_t)
+        if hit is not None:
+            track["hit"] = {"t": round(hit["t"] - t[i_rel], 3), "at": r2(hit["xyz"]), "by": hit["by"]}
         if e.shot_id in pass_times:
             track["pass"] = int(np.argmin(np.abs(t[idx] - pass_times[e.shot_id])))
         text = json.dumps(track, separators=(",", ":"))

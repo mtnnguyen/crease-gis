@@ -54,7 +54,7 @@ A static site in `app/` with no build step.
 cd app && python -m http.server 8000   # then open http://localhost:8000
 ```
 
-In the 3D replay the goalie is his tracked skeleton with equipment fitted to it, sized like the net-open analysis. The shooter wasn't tracked, so he is animated from the puck's path: he waits where the pass arrives, carries the puck on his blade, and shoots at the measured release point with a wrist shot or, when the puck is released within 0.1 s of the catch, a one-timer.
+In the 3D replay the goalie is drawn in full gear (mask, jersey, pads, skates, blocker, catching glove, stick) hung off his tracked joints, sized like the net-open analysis. The replay keeps every other tracked frame, so on a save the puck path is rebuilt through the point where the full-rate tracking shows it turning (`contact.py`); without that the puck would turn a foot or so before it reached him. The stick isn't tracked: on low saves near his feet the blade is drawn through that contact point. The shooter wasn't tracked, so he is animated from the puck's path: he waits where the pass arrives, carries the puck on his blade, and shoots at the measured release point with a wrist shot or, when the puck is released within 0.1 s of the catch, a one-timer.
 
 Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/new) and clicking Deploy: `vercel.json` already sets `app/` as the output directory with no build step, so keep the default settings. Every push to `main` redeploys the site. Keyboard: space plays or pauses, the arrow keys step frames, and j and k move between shots.
 
