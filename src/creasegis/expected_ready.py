@@ -24,6 +24,7 @@ Outputs:
   reports/methods/expected_ready.csv       coefficients with 90% intervals
   reports/methods/expected_ready_fit.csv   leave-one-out accuracy against a no-skill baseline
   reports/figures/expected_ready.png       chance of being set against pass width
+  app/data/expected_ready.json             curve, interval, shots and headline numbers for the web app
 
 Run: PYTHONPATH=src python -m creasegis.expected_ready
 """
@@ -40,6 +41,7 @@ from .load import REPO_ROOT
 DERIVED = REPO_ROOT / "data" / "derived"
 METHODS = REPO_ROOT / "reports" / "methods"
 FIGURES = REPO_ROOT / "reports" / "figures"
+APP_DATA = REPO_ROOT / "app" / "data"
 
 FEATURES = ["pass_lateral_ft"]
 COMPARE = ["pass_lateral_ft", "time_to_shoot_s", "blocker_side"]   # tested, not used
@@ -126,6 +128,43 @@ def accuracy(y: np.ndarray, p_loo: np.ndarray, p_compare: np.ndarray) -> pd.Data
                          row("base rate (no skill)", base, ranks=False)])
 
 
+def curve(x: pd.DataFrame, m: Model, n: int = 120, rng=None):
+    """Expected chance over the observed pass widths, with a 90% posterior interval."""
+    rng = rng if rng is not None else np.random.default_rng(7)
+    grid = np.linspace(x.pass_lateral_ft.min(), x.pass_lateral_ft.max(), n)
+    X = grid[:, None]
+    Z = np.column_stack([np.ones(len(X)), (X - m.mu) / m.sd])
+    draws = rng.multivariate_normal(m.beta, m.cov, 4000)
+    band = np.percentile(expit(Z @ draws.T), [5, 95], axis=1)
+    return grid, m.predict(X), band
+
+
+def app_json(x: pd.DataFrame, m: Model, p_loo: np.ndarray, coefs: pd.DataFrame, acc: pd.DataFrame, path=None) -> None:
+    """Everything the web app's model section draws, in one small file."""
+    import json
+
+    path = path or APP_DATA / "expected_ready.json"
+    grid, mid, band = curve(x, m, n=60)
+    used = coefs[(coefs.model == "pass width (used)") & (coefs.term == "pass_lateral_ft")].iloc[0]
+    per_ft = lambda v: float(np.exp(v / used.input_sd))   # per-sd coefficient to odds ratio per foot
+    at = lambda ft: round(100 * float(m.predict(np.array([[ft]]))[0]), 1)
+    fit = {r.model: {"auc": round(r.auc, 3), "brier": round(r.brier, 3)} for r in acc.itertuples()}
+    out = {
+        "n": int(len(x)), "n_set": int(x.set.sum()),
+        "odds_per_ft": round(per_ft(used.coef_per_sd), 3),
+        "odds_per_ft_90": [round(per_ft(used.lo90), 3), round(per_ft(used.hi90), 3)],
+        "at_ft": {"5": at(5), "20": at(20)},
+        "fit": {"model": fit["pass width (used)"], "tested": fit["pass width, time to shoot, side (tested)"],
+                "base": fit["base rate (no skill)"]},
+        "curve": [[round(g, 2), round(100 * c, 1), round(100 * lo, 1), round(100 * hi, 1)]
+                  for g, c, lo, hi in zip(grid, mid, band[0], band[1])],
+        "shots": [[sid, round(float(w), 2), int(s), round(100 * float(p), 1)]
+                  for sid, w, s, p in zip(x.shot_id, x.pass_lateral_ft, x.set, p_loo)],
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, separators=(",", ":")))
+
+
 def figure(x: pd.DataFrame, m: Model, path=None) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -133,15 +172,11 @@ def figure(x: pd.DataFrame, m: Model, path=None) -> None:
 
     path = path or FIGURES / "expected_ready.png"
     rng = np.random.default_rng(7)
-    grid = np.linspace(x.pass_lateral_ft.min(), x.pass_lateral_ft.max(), 120)
-    X = grid[:, None]
-    Z = np.column_stack([np.ones(len(X)), (X - m.mu) / m.sd])
-    draws = rng.multivariate_normal(m.beta, m.cov, 4000)
-    band = np.percentile(expit(Z @ draws.T), [5, 95], axis=1)
+    grid, mid, band = curve(x, m, rng=rng)
 
     fig, ax = plt.subplots(figsize=(8, 4.6))
     ax.fill_between(grid, 100 * band[0], 100 * band[1], color="#2a6fb0", alpha=0.15, lw=0, label="90% interval")
-    ax.plot(grid, 100 * m.predict(X), color="#2a6fb0", lw=2.2, label="Expected chance he is set")
+    ax.plot(grid, 100 * mid, color="#2a6fb0", lw=2.2, label="Expected chance he is set")
     jitter = rng.uniform(0, 4, len(x))
     ys = np.where(x.set == 1, 102 + jitter, -2 - jitter)
     ax.scatter(x.pass_lateral_ft, ys, s=20, color=np.where(x.set == 1, "#2a6fb0", "#d64532"),
@@ -190,6 +225,7 @@ def main() -> None:
     acc = accuracy(y, p_loo, p_compare)
     acc.round(4).to_csv(METHODS / "expected_ready_fit.csv", index=False)
     figure(x, m)
+    app_json(x, m, p_loo, coefs, acc)
 
     print(f"{len(y)} shots, set on {int(y.sum())}")
     print(coefs.round(3).to_string(index=False))
