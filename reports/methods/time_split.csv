@@ -1,0 +1,12 @@
+half,test,estimate,p_one_sided,n,detail,holds
+early,1 set at release: long minus short passes,-0.2273,0.1484,36,"long 50% of 14, short 73% of 22",
+early,"2a hip offset toward short post (in), sides weighted equally",-1.9778,0.0004,36,negative = past the line toward the far post,
+early,2b reps >1 deg off that went past to the far post,0.8,0.0547,10,8 of 10,
+early,"3 depth, glove minus blocker side (ft), distance and angle fixed",0.5545,0.0002,36,6.7 in deeper on the blocker side,
+early,4 net given away (in2): still sliding minus set,122.1478,0.0208,28,"5 still sliding, 23 set",
+late,1 set at release: long minus short passes,-0.4845,0.0038,37,"long 43% of 14, short 91% of 23",yes
+late,"2a hip offset toward short post (in), sides weighted equally",-1.5526,0.0022,37,negative = past the line toward the far post,yes
+late,2b reps >1 deg off that went past to the far post,0.8571,0.0625,7,6 of 7,"same direction, not significant"
+late,"3 depth, glove minus blocker side (ft), distance and angle fixed",1.132,0.0,37,13.6 in deeper on the blocker side,yes
+late,4 net given away (in2): still sliding minus set,100.4167,0.0812,31,"4 still sliding, 27 set","same direction, not significant"
+late,5 expected ready fitted on early shots: AUC on late shots,0.8259,0.0016,37,Brier 0.181 vs 0.205 for the early base rate,yes

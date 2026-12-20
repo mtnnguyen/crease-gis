@@ -7,6 +7,7 @@ How to read the numbers:
 - Set means his hips have slowed under 3 ft/s and he is within 1 degree of the line from the puck to the centre of the net, and he stays that way until the release.
 - Net given away is the part of the net the shooter can see at release that the same goalie would have covered if he had been exactly on the angle line at his usual depth for that shot. Same body, same stance; only his spot changes. The whole net is 3,456 in².
 - 95% CIs are bootstrap intervals and p-values are two-sided permutation tests unless noted. All numbers come from `data/derived/shot_report.csv` and `reports/methods/finding_tests.csv`.
+- Findings 1 to 4 were retested on the later shots of the practice alone. All point the same way, and 1, 2 and 3 hold on their own there; see [time_split.md](methods/time_split.md).
 
 ## 1. He loses the long pass into the slot
 
