@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crease GIS: Beat the Pass</title>
-<meta name="description" content="Goalie positioning review from 3D tracking: where the net opens up on the corner pass to the slot, and why.">
+<meta name="description" content="Goalie video review from 3D tracking: was he ready before the shot on the pass from behind the net, and what did it cost him when he wasn't?">
+<meta name="theme-color" content="#0f2440">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <script type="importmap">
 { "imports": {
@@ -15,7 +16,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
-<script type="module" src="js/ui.js"></script>
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
 <header class="masthead">
@@ -23,21 +24,29 @@
     <span class="wordmark">Crease GIS</span>
     <span class="drill">Beat the Pass</span>
   </div>
-  <p class="session" id="session-line">Loading session</p>
-  <a class="repo" href="https://github.com/mtnnguyen/crease-gis">Source on GitHub</a>
+  <p class="session" id="session-line">Loading the practice</p>
+  <a class="repo" href="https://github.com/mtnnguyen/crease-gis">Code and methods</a>
 </header>
 
 <main>
-  <section class="statline" aria-labelledby="statline-title">
-    <h1 id="statline-title" class="visually-hidden">Session summary</h1>
-    <table class="boxscore" id="boxscore"><thead><tr></tr></thead><tbody><tr></tr></tbody></table>
-    <p class="worst-area" id="worst-area" hidden></p>
+  <details class="primer">
+    <summary>New to hockey? What you're looking at</summary>
+    <div class="primer-body">
+      <p>A player behind the net passes the puck out to a teammate in front, who shoots right away. The goalie has to slide across and be standing still, facing the puck, before the shot comes. Coaches call that beating the pass.</p>
+      <p>Cameras tracked the goalie's body and the puck on every shot of one practice. For each shot this page shows whether he got there in time and how much of the net the shooter could still see.</p>
+      <p>Pick any dot on the rink to watch that shot.</p>
+    </div>
+  </details>
+
+  <section class="takeaways" aria-labelledby="takeaways-title">
+    <h1 id="takeaways-title" class="visually-hidden">What the practice shows</h1>
+    <div class="takeaway-row" id="takeaways"></div>
   </section>
 
   <div class="workspace">
     <section class="pane map-pane" aria-labelledby="map-title">
       <div class="pane-head">
-        <h2 id="map-title">Shot map</h2>
+        <h2 id="map-title">Where the shots came from</h2>
         <label class="select">
           <span>Colour by</span>
           <select id="metric-select"></select>
@@ -61,34 +70,39 @@
           </select>
         </label>
         <label class="check"><input type="checkbox" id="f-onnet"> On net only</label>
-        <button type="button" class="toggle" id="f-worst" aria-pressed="false">Worst 10</button>
+        <button type="button" class="toggle" id="f-worst" aria-pressed="false">His 10 worst</button>
       </div>
 
       <figure class="rink-wrap">
-        <svg id="icemap" class="icemap" role="img" aria-label="Release locations of every shot, net at the top"></svg>
+        <svg id="icemap" class="icemap" role="img" aria-label="Where each shot was taken from, net at the top"></svg>
         <div class="map-tip" id="map-tip" hidden></div>
       </figure>
       <div class="legend" id="legend"></div>
 
-      <div class="shot-list">
-        <table class="reps" id="reps">
-          <caption class="visually-hidden">Shots matching the filters, worst first</caption>
-          <thead><tr>
-            <th scope="col">Shot</th><th scope="col">Side</th><th scope="col" class="num">Dist</th>
-            <th scope="col" class="num">Angle</th><th scope="col" class="num" id="reps-metric">Metric</th>
-          </tr></thead>
-          <tbody></tbody>
-        </table>
-        <p class="empty" id="reps-empty" hidden>No shots match these filters. Widen the distance band or turn off On net only.</p>
-      </div>
+      <details class="shot-list" id="shot-list">
+        <summary>Browse the shots as a list <span id="reps-count"></span></summary>
+        <div class="shot-list-body">
+          <table class="reps" id="reps">
+            <caption class="visually-hidden">Shots matching the filters, worst first</caption>
+            <thead><tr>
+              <th scope="col">Shot</th><th scope="col">Side</th><th scope="col" class="num">Dist</th>
+              <th scope="col" class="num">Angle</th><th scope="col" class="num" id="reps-metric">Metric</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+      <p class="empty" id="reps-empty" hidden>No shots match these filters. Try any distance, or untick On net only.</p>
     </section>
 
     <section class="pane viewer" aria-labelledby="shot-title">
       <div class="shot-head">
-        <h2 id="shot-title">Shot</h2>
-        <dl class="shot-facts" id="shot-facts"></dl>
+        <div class="lower-third">
+          <h2 id="shot-title">Shot</h2>
+          <p class="shot-line" id="shot-line"></p>
+        </div>
         <div class="stepper">
-          <button type="button" id="prev-shot" aria-label="Previous shot (k)">Prev</button>
+          <button type="button" id="prev-shot" aria-label="Previous shot (k)">Previous</button>
           <button type="button" id="next-shot" aria-label="Next shot (j)">Next</button>
         </div>
       </div>
@@ -108,8 +122,8 @@
             <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
           </button>
           <div class="seg speed" role="radiogroup" aria-label="Playback speed">
-            <button type="button" role="radio" data-speed="0.25" aria-checked="false">0.25×</button>
-            <button type="button" role="radio" data-speed="1" aria-checked="true">1×</button>
+            <button type="button" role="radio" data-speed="0.25" aria-checked="false">Slow</button>
+            <button type="button" role="radio" data-speed="1" aria-checked="true">Real time</button>
           </div>
           <div class="timeline">
             <div class="marks" id="marks"></div>
@@ -119,35 +133,47 @@
           <output class="clock" id="clock" for="scrub">0.00 s</output>
         </div>
         <p class="band-key">
-          <span class="key"><span class="k-moving"></span><span>Hips moving (over <span id="set-speed">3</span> ft/s)</span></span>
-          <span class="key"><span class="k-set"></span>Set</span>
-          <span class="key"><span class="k-angle"></span>Puck to centre of net</span>
-          <span class="key"><span class="k-chest"></span>Chest facing</span>
-          <span class="key" id="ghost-key" hidden><span class="k-ghost"></span>Ideal position at release</span>
+          <span class="key"><span class="k-moving"></span><span>Goalie moving (hips over <span id="set-speed">3</span> ft/s)</span></span>
+          <span class="key"><span class="k-set"></span>Goalie set</span>
+          <span class="key"><span class="k-angle"></span>Line from puck to centre of net</span>
+          <span class="key"><span class="k-chest"></span>Way his chest faces</span>
+          <span class="key" id="ghost-key" hidden><span class="k-ghost"></span>Where he should have been</span>
         </p>
       </div>
 
-      <div class="read">
-        <figure class="shooter-view">
-          <figcaption>
-            <h3>What the shooter saw at release</h3>
-            <p id="sv-caption"></p>
-          </figcaption>
-          <svg id="shooterview" viewBox="-7.5 -6.1 15 6.9" role="img" aria-label="Net from the shooter's release point with the goalie's shadow"></svg>
-        </figure>
-        <div class="numbers">
-          <h3>This rep</h3>
-          <table class="metrics" id="metrics">
-            <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Value</th><th scope="col" class="rankcol"><span class="visually-hidden">Against his session: </span><span class="rank-head"><span>Better</span><span>Against his session</span><span>Worse</span></span></th></tr></thead>
-          </table>
-        </div>
+      <div class="verdicts" id="verdicts">
+        <article class="verdict" id="v-ready">
+          <h3>Was he ready in time?</h3>
+          <p class="verdict-call" id="ready-call"></p>
+          <div class="ready-track" id="ready-track" aria-hidden="true"></div>
+          <p class="verdict-note" id="ready-note"></p>
+        </article>
+        <article class="verdict" id="v-net">
+          <h3>How much net could the shooter see?</h3>
+          <p class="verdict-call" id="net-call"></p>
+          <svg id="shooterview" viewBox="-7.5 -6.1 15 6.9" role="img" aria-label="The net from where the shooter stood, with the goalie's shadow"></svg>
+          <p class="verdict-note" id="sv-caption"></p>
+        </article>
+        <article class="verdict" id="v-spot">
+          <h3>Was he in the right spot?</h3>
+          <p class="verdict-call" id="spot-call"></p>
+          <svg class="spot-gauge" id="spot-gauge" viewBox="0 0 220 64" role="img"></svg>
+          <p class="verdict-note" id="spot-note"></p>
+        </article>
       </div>
+
+      <details class="numbers" id="numbers">
+        <summary>All the numbers for this shot</summary>
+        <table class="metrics" id="metrics">
+          <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Value</th><th scope="col" class="rankcol"><span class="visually-hidden">Against his other shots: </span><span class="rank-head"><span>His best</span><span>His worst</span></span></th></tr></thead>
+        </table>
+      </details>
     </section>
   </div>
 </main>
 
 <footer class="credit">
-  <p>Data: Sport Performance Lab Open Data (CC BY-NC-SA 4.0), Stathletes Big Data Cup 2027. Not endorsed by SPL or Stathletes.</p>
+  <p>Data from the Sport Performance Lab Open Data (CC BY-NC-SA 4.0), released for the Stathletes Big Data Cup 2027. Not endorsed by SPL or Stathletes.</p>
   <p><a href="https://github.com/mtnnguyen/crease-gis">github.com/mtnnguyen/crease-gis</a></p>
 </footer>
 <div class="tip" id="tip" role="tooltip" hidden></div>
