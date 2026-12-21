@@ -288,12 +288,20 @@ export function createReplay(ui) {
     return null;
   }
 
-  function pose() {
-    const i = Math.min(Math.floor(pos), n - 1);
-    const f = pos - i;
+  // Goalie at fractional frame p. Returns his joints in rink feet.
+  function poseGoalie(p) {
+    const i = Math.min(Math.floor(p), n - 1);
+    const f = p - i;
     const J = [];
     for (let k = 0; k < 19; k += 1) J.push(joint(i, f, k));
     const V = J.map(([x, y, z]) => v3(x, y, z));
+    const [nx, ny] = facing(J);
+    goalie.update(V, v3(nx, ny, 0), stickAim(timeAt(p), p));
+    return J;
+  }
+
+  function pose() {
+    const i = Math.min(Math.floor(pos), n - 1);
     const t = timeAt(pos);
 
     // puck: straight between tracked positions (and the contact point), hidden while occluded
@@ -303,6 +311,14 @@ export function createReplay(ui) {
       puck.position.copy(v3(p[0], p[1], Math.max(p[2], 0.04)));
       lastPuck = p;
     }
+    // A shot puck flies flat, spinning on its own axis. Off the gear it
+    // wobbles and tumbles end over end, slowing as it loses energy.
+    puck.rotation.set(0, 0, 0);
+    if (contact && t > contact.t && puck.position.y > 0.08) {
+      const dt = t - contact.t;
+      const turn = contact.tumble * (1 - Math.exp(-dt / 0.35)) * 0.35;
+      puck.rotateOnWorldAxis(contact.axis, turn * 2 * Math.PI);
+    }
     const seg = [];
     for (let k = 1; k < puckKeys.length && puckKeys[k].t <= t; k += 1) {
       const a = puckKeys[k - 1];
@@ -311,7 +327,7 @@ export function createReplay(ui) {
     }
     trailGeo.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
 
-    const hit = track.hit;
+    const hit = contact;
     const since = hit ? t - hit.t : -1;
     impact.visible = since >= 0 && since < 0.25;
     if (impact.visible) {
@@ -325,10 +341,11 @@ export function createReplay(ui) {
     const puckNow = p || lastPuck;
     angleLine.visible = !!puckNow;
     if (puckNow) setLine(angleLine, v3(puckNow[0], puckNow[1], 0.04), v3(GOAL_X, 0, 0.04));
+    const J = poseGoalie(pos);
     const [nx, ny] = facing(J);
     const hip = J[12];
     chestLine.geometry.setFromPoints([v3(hip[0], hip[1], 0.05), v3(hip[0] + nx * 7, hip[1] + ny * 7, 0.05)]);
-    goalie.update(V, v3(nx, ny, 0), stickAim(t));
+    recoil(t);
 
     skater.group.visible = view !== 'shooter';
     const blade = skater.update(pos, t);
@@ -346,17 +363,108 @@ export function createReplay(ui) {
   // Low saves near his feet: draw the (untracked) stick blade through the
   // contact point, easing in and out over a quarter second either side.
   const STICK_REACH = 2.5;
-  function stickAim(t) {
+  function stickAim(t, p = pos) {
     const hit = track.hit;
     if (!hit || hit.by !== 'goalie' || hit.at[2] > 0.5) return null;
     const k = 1 - Math.min(1, Math.abs(t - hit.t) / 0.25);
     if (k <= 0) return null;
     const at = v3(...hit.at);
-    const i = Math.min(Math.floor(pos), n - 1);
+    const i = Math.min(Math.floor(p), n - 1);
     const fr = track.j[i];
     const feet = v3((fr[17 * 3] + fr[18 * 3]) / 2, (fr[17 * 3 + 1] + fr[18 * 3 + 1]) / 2, 0);
     if (feet.distanceTo(at.clone().setY(0)) > STICK_REACH) return null;
     return { at, weight: k * k * (3 - 2 * k) };
+  }
+
+  // Where the puck meets the drawn gear. The tracking gives the point where the
+  // puck's path turned (src/creasegis/contact.py); that point can sit a few
+  // inches inside the drawn pad, blocker or glove, because the gear is drawn
+  // to regulation size around tracked joints and both tracks carry some error.
+  // Then the puck would fly into the gear before it turns. Here the incoming
+  // path is followed until the puck's edge first touches the drawn gear at
+  // the moment of the save, and the turn is moved there: the puck stops at the
+  // surface, and the tracked positions after it are shifted by the same amount,
+  // fading back to the tracked path over REJOIN_S. The same goes when the path
+  // turned up to MAX_REACH short of the gear (it would bounce off thin air).
+  // When the incoming path misses the drawn gear, or the two disagree by
+  // more, nothing is moved and the replay shows the tracked turn as it is.
+  const PUCK_R = 0.125;
+  const MAX_MOVE = 1.5;          // ft the turn may move back to the gear's face
+  const MAX_REACH = 0.5;         // ft it may move on when it turned short of the gear
+  const REJOIN_S = 0.2;
+  const raycaster = new THREE.Raycaster();
+  let contact = null;            // { t, at, by, axis, tumble, parts, push }
+
+  function surfaceContact(tr) {
+    const hit = tr.hit;
+    contact = hit ? { ...hit, axis: new THREE.Vector3(1, 0, 0), tumble: 0, parts: [], push: null } : null;
+    if (!hit || hit.by !== 'goalie') return;
+    const before = puckKeys.filter((k) => k.t < hit.t - 0.005);
+    const from = before.reverse().find((k) => hit.t - k.t >= 0.09) ?? before[0];
+    if (!from) return;
+    const A = v3(...from.p);
+    const H = v3(...hit.at);
+    const dir = new THREE.Vector3().subVectors(H, A);
+    const span = dir.length();
+    if (span < 0.3) return;
+    dir.divideScalar(span);
+    // goalie as drawn at the tracked moment of the save
+    let p = 0;
+    while (p < n - 1 && tr.t[p + 1] <= hit.t) p += 1;
+    p += Math.min(1, Math.max(0, (hit.t - tr.t[p]) / ((tr.t[p + 1] ?? tr.t[p]) - tr.t[p] || 1)));
+    poseGoalie(p);
+    goalie.group.updateMatrixWorld(true);
+    // rays from the puck's centre and from four points round its edge
+    const side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(side, dir).normalize();
+    let best = null;
+    for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 0.33], [0, -0.33]]) {
+      const o = A.clone().addScaledVector(side, a * PUCK_R).addScaledVector(up, b * PUCK_R);
+      raycaster.set(o, dir);
+      raycaster.far = span + MAX_MOVE;
+      const first = raycaster.intersectObject(goalie.group, true).find((x) => x.object.isMesh);
+      if (first && (!best || first.distance < best.distance)) best = first;
+    }
+    if (!best) return;
+    const d = best.distance - 0.02;
+    const moved = d - span;
+    if (moved > MAX_REACH || -moved > MAX_MOVE) return;   // too far apart to call it the same touch
+    const at = A.clone().addScaledVector(dir, d);
+    const t = from.t + (hit.t - from.t) * (d / span);
+    const shift = new THREE.Vector3().subVectors(at, H);
+    const rink = (v) => [v.x, -v.z, Math.max(v.y, 0.04)];
+    // incoming positions past the surface go; outgoing ones start from the new point
+    const lo = Math.min(t, hit.t - 0.005);
+    const hi = Math.max(t, hit.t + 0.005);
+    puckKeys = puckKeys.filter((k) => !(k.t > lo && k.t < hi));
+    for (const k of puckKeys) {
+      if (k.t <= t) continue;
+      const w = 1 - Math.min(1, (k.t - t) / REJOIN_S);
+      if (w <= 0) continue;
+      const e = w * w * (3 - 2 * w);
+      k.p = [k.p[0] + shift.x * e, k.p[1] - shift.z * e, Math.max(k.p[2] + shift.y * e, 0.04)];
+    }
+    puckKeys.push({ t, p: rink(at) });
+    puckKeys.sort((x, y) => x.t - y.t);
+    // the piece of gear it struck gives a little with the puck
+    let part = best.object;
+    while (part.parent && part.parent !== goalie.group) part = part.parent;
+    const parts = part.name ? goalie.group.children.filter((c) => c.name === part.name) : [];
+    const speed = span / Math.max(hit.t - from.t, 1e-3);
+    contact = {
+      ...contact, t, at: rink(at), parts, part: part.name,
+      push: dir.clone().setY(dir.y * 0.3).normalize().multiplyScalar(Math.min(0.14, speed * 0.0016)),
+      axis: side.clone(), tumble: 6,
+    };
+  }
+
+  // Gear struck by the puck moves back an inch or two and returns.
+  function recoil(t) {
+    if (!contact || !contact.push) return;
+    const dt = t - contact.t;
+    if (dt <= 0 || dt > 0.3) return;
+    const k = dt < 0.03 ? dt / 0.03 : Math.exp(-(dt - 0.03) / 0.05);
+    for (const part of contact.parts) part.position.addScaledVector(contact.push, k);
   }
 
   function placeGhost(flat) {
@@ -391,7 +499,7 @@ export function createReplay(ui) {
     if (i < track.rec) label = 'Pass';
     else if (i < track.rel) label = 'Shooter has it';
     else if (i === track.rel && Math.abs(t) < 0.02) label = 'Release';
-    else if (track.hit && t >= track.hit.t) label = hitLabel(track.hit);
+    else if (contact && t >= contact.t) label = hitLabel(contact);
     else if (i < track.goal) label = 'Shot';
     else label = 'Puck at the net';
     phase.textContent = label;
@@ -567,6 +675,7 @@ export function createReplay(ui) {
       const shin = shinLength(tr);
       goalie.fit(shin);
       ghost.fit(shin);
+      surfaceContact(tr);
       const [r, g] = tr.line;
       releaseRing.position.copy(v3(r[0], r[1], 0.03));
       target.position.copy(v3(GOAL_X - 0.02, g[1], g[2]));
