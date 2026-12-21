@@ -91,6 +91,7 @@ Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/ne
 | `reports/` | Findings, scouting report, methods notes and figures |
 | `app/` | Coach web app (`js/app.js` entry, `js/core/` data and metrics, `js/views/` map, replay and net view) |
 | `docs/architecture.md` | How the layers fit together, from raw data to the app |
+| `docs/presentation.md` | Three-minute talk, demo path and likely judge questions |
 
 ## Limits
 

@@ -13,7 +13,7 @@ function el(name, attrs = {}, parent) {
 
 const PANELS = [
   { key: 'set', title: 'Set in time', scale: 100, lo: 0, hi: 100, step: 50, unit: '%' },
-  { key: 'gap', title: 'Net given away (in²)', scale: 1, lo: -100, hi: 200, step: 100, unit: '' },
+  { key: 'gap', title: 'Net given away (sq in)', scale: 1, lo: -100, hi: 200, step: 100, unit: '' },
   { key: 'time', title: 'Pass to shot (s)', scale: 1, lo: 1, hi: 2, step: 0.5, unit: '' },
 ];
 
