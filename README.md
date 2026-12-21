@@ -42,6 +42,7 @@ The drills, example shots and every test are in [reports/coach_findings.md](repo
 - **Robustness.** [robustness.py](src/creasegis/robustness.py) rechecks the shot-line validation, shot distance behind findings 1 and 4, depth against a fixed standard, the over-slide under a tracking offset, Gi* with false-discovery-rate correction, release-frame stability and whether the ideal spot was reachable (it was, on every rep). Results: `reports/methods/robustness.csv`.
 - **Open net in goals.** Each rep's open net is turned into a scoring chance by simulating shots spread the way this drill's shooters actually shot. Being still sliding costs 1.5 more scoring chances per 100 shots (95% CI 0.4 to 2.6), and up to 4.5 if shooters aim at the biggest hole. When he is set, his position costs almost nothing. [goals.md](reports/methods/goals.md)
 - **Time-split check.** Each side's block of shots is split into early and late halves, so both halves hold both sides, and every finding is retested on the late shots with tests fixed in advance. All five point the same way in both halves. Long passes, the over-slide and the blocker-side depth hold on the late shots alone (p ≤ 0.004). The expected ready model, fitted on early shots only, ranks the late ones with AUC 0.83. The cost of being late has only 4 still-sliding reps in the late half, too few to test. [time_split.md](reports/methods/time_split.md)
+- **Against published research.** His numbers next to published ones, only where they measure about the same thing. Every pass in this drill is the behind-the-net pass, which NHL trackers find is shot at 15.0% against 8.6% for all forecheck shots in the 2025 playoffs (6.73% in the older Passing Project data). Public NHL data has no goalie position, so his tracking shows one way that pass hurts a goalie (finding 1). No pass crosses the middle, so royal road numbers don't apply. His shooters' median shot (92 ft/s) is as fast as the varsity and pro shooters in a published goalie lab study (at least 91 ft/s). The only published goalie sideways speed we found is a butterfly slide by one goalie on synthetic ice, so his upright push (4.4 ft/s from push to set) is shown for scale, not ranked. Gaze and butterfly drop studies measure things this data can't. [benchmarks.md](reports/methods/benchmarks.md)
 - **SQL warehouse.** Shots, frames and joints are loaded into DuckDB with views for goalie centre, stance, release snapshots and segment lengths ([01_views.sql](sql/01_views.sql)). The per-shot results load into the same database, and coach views on them ([02_coach.sql](sql/02_coach.sql)) give the set rate by pass width, how each rep ended (set, still moving or stopped off the line) and the clip lists in the scouting report.
 
 ## Run it
@@ -87,6 +88,7 @@ Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/ne
 | `src/creasegis/time_split.py` | Retests the findings on late-practice shots |
 | `src/creasegis/practice_trend.py` | Change over the practice with pass width held fixed |
 | `src/creasegis/own_best.py` | Each rep against his best and his usual on the most similar passes |
+| `src/creasegis/benchmarks.py` | His numbers next to published research (sources in `reports/methods/published_numbers.csv`) |
 | `src/creasegis/coach_report.py` | Builds `data/derived/shot_report.csv` and the findings tests |
 | `src/creasegis/scouting_report.py` | One-page report for the coach |
 | `src/creasegis/pipeline.py` | Runs everything in order |
@@ -105,6 +107,6 @@ One goalie, one practice, one drill, and no goal or save outcomes, so cost is me
 
 Data from the [Sport Performance Lab Open Data](https://github.com/Sport-Performance-Lab/SPL-Open-Data) repository, released for the Stathletes Big Data Cup 2027 under CC BY-NC-SA 4.0. The data is not redistributed here, and results derived from it are shared under the same license. See [DATA_LICENSE.md](DATA_LICENSE.md). Not endorsed by SPL or Stathletes.
 
-The downloaded files match SPL's byte for byte, and no other data is used. What on the site is measured, what is worked out from it, and what is only drawn for the replay is listed in [data_sources.md](reports/methods/data_sources.md).
+The downloaded files match SPL's byte for byte, and no other data goes into the analysis. A few published numbers are shown next to his for comparison only ([benchmarks.md](reports/methods/benchmarks.md)). What on the site is measured, what is worked out from it, and what is only drawn for the replay is listed in [data_sources.md](reports/methods/data_sources.md).
 
 The scouting report ships with the Archivo font (reports/fonts, SIL Open Font License; see [OFL.txt](reports/fonts/OFL.txt)) so the PDF renders the same offline.

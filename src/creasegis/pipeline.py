@@ -35,6 +35,7 @@ STEPS = [
     "practice_trend",       # change over the practice, pass width held fixed
     "own_best",             # each rep against his best on the most similar passes
     "goals",                # open net turned into a scoring chance
+    "benchmarks",           # his numbers next to published research
     "scouting_report",      # one-page PDF for the coach
     "export_app",           # JSON for the web app
 ]
