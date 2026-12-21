@@ -12,12 +12,14 @@ Every shot in the data is the same play: the puck starts below the goal line, go
 
 ## Findings for goalie P0001
 
-One practice (6 Aug 2026), 73 shots with a clean release.
+One practice (6 Aug 2026), 73 shots with a clean release. This is a practice drill with no screens, no rebounds and no back-door option, so the goalie has one pass and one shot to deal with on every rep. The findings are about how he handles that read, not about game saves. Net sizes are given against a blocker face (8 by 15 in, 120 in²) and the whole net (6 by 4 ft, 3,456 in²).
 
 1. **He loses the long pass into the slot.** On passes 15 ft or more across he is set at the release on 46% of reps, against 82% on shorter passes (p = 0.003). Each extra foot of pass width cuts his Beat the Pass margin by 0.027 s; most long passes also end in the inner slot, so the two go together. He reads long passes as fast as short ones; the time goes in the push.
-2. **When he gives away net, it is the angle, and he over-slides.** He gives away 47 in² of net per shot compared with being exactly on the angle line at his usual depth, 44 in² of it from the angle. He stops 1.8 in past the line toward the far post on average, and 14 of his 17 reps more than 1 degree off went past it on that side.
-3. **He sits deeper on his blocker side.** For the same look he plays about 10 in closer to his goal line on the blocker side than on the glove side.
-4. **Being late costs him net.** On the 9 reps where he was still sliding at the release he gave away 132 in² of net, against 17 in² when set. He also has less time to react on shots on net (0.15 s vs 0.22 s), though about half of that gap is because late reps are closer shots.
+2. **When he misses the angle, he slides past it and opens the short side.** He stops 1.8 in past the line toward the far post on average, and 14 of his 17 reps more than 1 degree off went past it on that side. On those 14 reps the short side opened by about two and a half blocker faces (296 in²) while he covered about one more on the far side, a net loss of about 1.3 blocker faces (156 in²). Across all reps he gives away 47 in² per shot, under half a blocker face, and almost all of it is the angle. This pulls against finding 1: on his harder pushes he slides about 2 to 3 in past the line, against half an inch on his softest third (difference 2.0 in, 95% CI 0.6 to 3.5). A harder push only helps if he still stops on the line, so the drills score a full push and a clean stop together.
+3. **He plays deeper on his blocker side. Is that on purpose?** For the same look he stops about 10 in closer to his goal line on the blocker side than on the glove side, worth about half a blocker face (67 in²) of net per shot. Plenty of goalies play deeper on plays from below the goal line to guard the pass across, so this is a question for him and his coach rather than a mistake. Side and first half of practice are also the same thing in this session.
+4. **Being late costs him net.** On the 9 reps where he was still sliding at the release he gave away about a blocker face (132 in²), against 17 in² when set. He also has less time to react on shots on net (0.15 s vs 0.22 s), though about half of that gap is because late reps are closer shots.
+
+**What he does well: he is patient.** Both knees were already down at the release on only 4 of 73 reps (2 to 8 if the cut-off moves an inch either way). He typically drops about 0.12 s after the puck leaves the stick, so he isn't guessing and going down early.
 
 The drills, example shots and every test are in [reports/coach_findings.md](reports/coach_findings.md). The one-page version for a coach is [reports/scouting_report.pdf](reports/scouting_report.pdf).
 
@@ -33,6 +35,7 @@ The drills, example shots and every test are in [reports/coach_findings.md](repo
 - **Getis-Ord Gi\* hot spots.** The same hot-spot statistic used for crime and disease maps, applied to shooter release points, finds where on the ice he is consistently late or exposed.
 - **Isochrones (Reaction Margin).** Travel-time zones in the save plane, from his own measured movement speeds, give how much time he had to spare on each shot. [reachability.md](reports/methods/reachability.md)
 - **Tracking quality, readiness and fatigue.** Glitch frames are flagged from body segments that should stay a constant length. There is no sign of fatigue once shot side and shot mix are accounted for. [stats.md](reports/methods/stats.md)
+- **Coach checks.** [coach_checks.py](src/creasegis/coach_checks.py) answers three questions from a goalie coach's read of the findings: whether harder pushes carry him further past the line, how much of the net he opens on the short side when he does, and whether he is already down at the release. Results: `reports/methods/coach_checks.csv`.
 - **Robustness.** [robustness.py](src/creasegis/robustness.py) rechecks the shot-line validation, shot distance behind findings 1 and 4, depth against a fixed standard, the over-slide under a tracking offset, Gi* with false-discovery-rate correction, release-frame stability and whether the ideal spot was reachable (it was, on every rep). Results: `reports/methods/robustness.csv`.
 - **Open net in goals.** Each rep's open net is turned into a scoring chance by simulating shots spread the way this drill's shooters actually shot. Being still sliding costs 1.5 more scoring chances per 100 shots (95% CI 0.4 to 2.6), and up to 4.5 if shooters aim at the biggest hole. When he is set, his position costs almost nothing. [goals.md](reports/methods/goals.md)
 - **Time-split check.** Each side's block of shots is split into early and late halves, so both halves hold both sides, and every finding is retested on the late shots with tests fixed in advance. All five point the same way in both halves. Long passes, the over-slide and the blocker-side depth hold on the late shots alone (p ≤ 0.004). The expected ready model, fitted on early shots only, ranks the late ones with AUC 0.83. The cost of being late has only 4 still-sliding reps in the late half, too few to test. [time_split.md](reports/methods/time_split.md)
@@ -76,6 +79,7 @@ Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/ne
 | `src/creasegis/expected_ready.py` | Expected ready model: chance he is set in time given the pass |
 | `src/creasegis/expected_cost.py` | Expected cost per pass: net a pass is expected to cost him, against what it did |
 | `src/creasegis/goals.py` | Open net turned into a scoring chance per rep |
+| `src/creasegis/coach_checks.py` | Push vs stop, short side, and whether he goes down early |
 | `src/creasegis/time_split.py` | Retests the findings on late-practice shots |
 | `src/creasegis/coach_report.py` | Builds `data/derived/shot_report.csv` and the findings tests |
 | `src/creasegis/scouting_report.py` | One-page report for the coach |
@@ -88,7 +92,7 @@ Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/ne
 
 ## Limits
 
-One goalie, one practice, one drill, and no goal or save outcomes, so cost is measured in open net and reaction time. Glove-side shots were the first half of the practice, so side and time can't be fully separated. Equipment sizes are assumed; the ranking of reps holds when every pad and glove is 20% bigger or smaller. Puck and goalie come from separate tracking systems, and anything that depends on an inch of alignment between them is flagged in the findings.
+One goalie, one practice, one drill, and no goal or save outcomes, so cost is measured in open net and reaction time. It is a practice drill with no screens, no rebounds and no back-door pass, so it says how he handles one clean pass and shot, not how he plays a game. Glove-side shots were the first half of the practice, so side and time can't be fully separated. Equipment sizes are assumed; the ranking of reps holds when every pad and glove is 20% bigger or smaller. Puck and goalie come from separate tracking systems, and anything that depends on an inch of alignment between them is flagged in the findings.
 
 ## Data
 
