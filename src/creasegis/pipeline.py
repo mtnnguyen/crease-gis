@@ -32,6 +32,7 @@ STEPS = [
     "time_split",           # do early-practice findings hold in the late shots?
     "eyes_and_slide",       # does his head lead the push; where shots go when he's late
     "practice_trend",       # change over the practice, pass width held fixed
+    "own_best",             # each rep against his best on the most similar passes
     "goals",                # open net turned into a scoring chance
     "scouting_report",      # one-page PDF for the coach
     "export_app",           # JSON for the web app

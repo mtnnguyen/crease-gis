@@ -80,10 +80,10 @@ function stripeGeometry(y0, y1, r0, r1) {
   return new THREE.LatheGeometry([new THREE.Vector2(r0 + 0.012, y0), new THREE.Vector2(r1 + 0.012, y1)], 32, 0, Math.PI * 2);
 }
 
-export function createGoalie(scene, { ghost = false } = {}) {
+export function createGoalie(scene, { ghost = false, color = 0x1f5f9e, opacity = 0.3 } = {}) {
   // The ghost is drawn in two passes so only its outer surface shows: a
   // depth-only pass, then one see-through colour pass on top of it.
-  const ghostMat = new THREE.MeshStandardMaterial({ color: 0x1f5f9e, transparent: true, opacity: 0.3, depthWrite: false });
+  const ghostMat = new THREE.MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false });
   const ghostDepth = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, colorWrite: false });
   const mat = (color, roughness = 0.55, metalness = 0) => (ghost ? ghostMat
     : new THREE.MeshStandardMaterial({ color, roughness, metalness }));
