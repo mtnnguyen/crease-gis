@@ -27,7 +27,7 @@ const PAD_RISE = 0.5;         // thigh rise above the knee
 const PAD_BELOW_ANKLE = 0.45; // pad runs past the ankle to cover the skate toe
 
 // The tracked ankles and knees often sit at or under the ice (ankles have a
-// median height of 2.4 in over the practice, and a tenth of frames are below
+// median height of 2.4 in over the practice, and a fifth of frames are below
 // zero), but in skates the ankle joint is about 5 in off the ice and a knee
 // down in the butterfly still has the knee stack under it. The gear is hung
 // from joints held at these heights, then each pad and skate is lifted if any
