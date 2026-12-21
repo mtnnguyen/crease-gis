@@ -662,6 +662,10 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
 
 .fact-fine a { color: var(--ink-2); }
 
+.eyes-grid { grid-template-columns: 1fr 1fr; }
+
+.model-facts h3 { margin: 0; font-size: 15px; color: var(--ink); }
+
 /* expected cost per pass */
 .xc-base { fill: var(--band-s); opacity: 0.45; }
 
