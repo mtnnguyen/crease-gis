@@ -1,0 +1,6 @@
+test,groups,a_k,a_n,b_k,b_n,p,coef
+shot to the short side,late vs set,14.0,23.0,17.0,50.0,0.0422,
+"shot to the short side, on net only",late vs set,10.0,14.0,10.0,25.0,0.0958,
+sliding at release: shot ahead of his slide,late vs set,7.0,17.0,2.0,31.0,0.0059,
+"set in time: head turns before the push (logit, with release_t and pass angle)",head first vs push first,34.0,48.0,13.0,21.0,0.7357,0.1955
+"short-side shot: late, with his hip offset from the puck line (logit)",late vs set,,,,,0.1587,0.7971

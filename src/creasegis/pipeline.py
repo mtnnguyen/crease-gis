@@ -30,6 +30,7 @@ STEPS = [
     "expected_ready",       # chance he is set in time given the pass width
     "expected_cost",        # net a pass is expected to cost him, against what it did
     "time_split",           # do early-practice findings hold in the late shots?
+    "eyes_and_slide",       # does his head lead the push; where shots go when he's late
     "goals",                # open net turned into a scoring chance
     "scouting_report",      # one-page PDF for the coach
     "export_app",           # JSON for the web app
