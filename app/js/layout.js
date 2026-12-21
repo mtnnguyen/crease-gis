@@ -33,6 +33,8 @@ function markTab() {
   let on = null;
   for (const s of sections()) if (s.offsetTop - body.offsetTop <= top) on = s.id;
   if (!on) on = sections()[0]?.id;
+  // scrolled to the end: the last section can't reach the top, so mark it once it's in view
+  if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2) on = sections().at(-1)?.id ?? on;
   $('findings-tabs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.for === on)));
 }
 

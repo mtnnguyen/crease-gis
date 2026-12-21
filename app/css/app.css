@@ -805,7 +805,7 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
 /* change over the practice */
 .pt-block { fill: var(--line); opacity: 0.35; }
 
-.pt-panel-title { fill: var(--ink-2); font-size: 12.5px; font-weight: 700; font-family: var(--font); }
+.pt-panel-title { paint-order: stroke; stroke: var(--plate); stroke-width: 4px; stroke-linejoin: round; fill: var(--ink-2); font-size: 12.5px; font-weight: 700; font-family: var(--font); }
 
 .pt-line { stroke-width: 2.5; }
 
