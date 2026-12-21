@@ -233,11 +233,17 @@ export function createGoalie(scene, { ghost = false } = {}) {
   group.add(head);
 
   // ---- stick: shaft, paddle and blade (unit pieces placed every frame)
+  const stick = [];
   const shaft = add(group, new THREE.BoxGeometry(1, 1, 1), C.stick);
   const paddle = add(group, new THREE.BoxGeometry(1, 1, 1), C.stick);
   const blade = add(group, new THREE.BoxGeometry(1, 1, 1), C.stick);
   const bladeTape = add(group, new THREE.BoxGeometry(1, 1, 1), C.tape);
   const knob = add(group, new THREE.BoxGeometry(1, 1, 1), C.tape);
+  stick.push(shaft, paddle, blade, bladeTape, knob);
+  stick.forEach((m) => { m.name = 'stick'; });
+  skates.forEach((m) => { m.name = 'skate'; });
+  shoulderCaps.forEach((m) => { m.name = 'shoulder'; });
+  pants.name = 'pants';
 
   // ---- soft contact shadow on the ice
   let shadow = null;
