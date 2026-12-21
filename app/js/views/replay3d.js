@@ -167,7 +167,8 @@ export function createReplay(ui) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1a3558);
-  const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 400);
+  const FOV = 38;
+  const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 400);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = !reducedMotion;
   controls.maxPolarAngle = Math.PI * 0.49;
@@ -230,10 +231,22 @@ export function createReplay(ui) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // centre the play in the part of the stage the panels leave open, and
+    // widen the lens so that part gets the framing the presets were made for
+    const inset = ui.safeArea?.();
+    if (inset) {
+      const open = Math.max(h - inset.top - inset.bottom, h * 0.5);
+      camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * (h / open)));
+      camera.setViewOffset(w, h, (inset.right - inset.left) / 2, (inset.bottom - inset.top) / 2, w, h);
+    } else {
+      camera.fov = FOV;
+      camera.clearViewOffset();
+    }
     camera.updateProjectionMatrix();
     dirty = true;
   }
   new ResizeObserver(resize).observe(stage);
+  document.addEventListener('layoutchange', resize);
 
   // Smooth curve through the tracked frames (Catmull-Rom): it passes through
   // every tracked position, without the corners straight lines leave at 30 Hz.

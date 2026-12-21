@@ -25,27 +25,83 @@
     <span class="drill">Shot Difficulty</span>
   </div>
   <p class="session" id="session-line">Loading the practice</p>
-  <a class="repo" href="https://github.com/mtnnguyen/crease-gis">Code and methods</a>
+  <nav class="site-nav" aria-label="Site">
+    <details class="primer" id="primer">
+      <summary>New to hockey?</summary>
+      <div class="primer-body">
+        <p>A player behind the net passes the puck out to a teammate in front, who shoots right away. The goalie has to slide across and be standing still, facing the puck, before the shot comes. Coaches call that beating the pass.</p>
+        <p>Cameras tracked the goalie's body and the puck on every shot of one practice. For each shot this page shows whether he got there in time and how much of the net the shooter could still see.</p>
+        <p>This is a practice drill: one pass and one shot each time, with no screens, no rebounds and no back-door pass. It shows how he handles that read, not how he plays a game.</p>
+        <p>Pick any dot on the rink to watch that shot.</p>
+      </div>
+    </details>
+    <button type="button" class="nav-btn" id="open-findings" aria-expanded="false" aria-controls="findings">Findings</button>
+    <button type="button" class="nav-btn" id="toggle-panels" aria-pressed="false" title="Hide the panels to watch the replay on its own (H)">Hide panels</button>
+    <a class="repo" href="https://github.com/mtnnguyen/crease-gis">Code and methods</a>
+  </nav>
 </header>
 
-<main>
+<main class="theatre">
   <p class="research-area">Research area: Shot Difficulty</p>
-  <details class="primer">
-    <summary>New to hockey? What you're looking at</summary>
-    <div class="primer-body">
-      <p>A player behind the net passes the puck out to a teammate in front, who shoots right away. The goalie has to slide across and be standing still, facing the puck, before the shot comes. Coaches call that beating the pass.</p>
-      <p>Cameras tracked the goalie's body and the puck on every shot of one practice. For each shot this page shows whether he got there in time and how much of the net the shooter could still see.</p>
-      <p>This is a practice drill: one pass and one shot each time, with no screens, no rebounds and no back-door pass. It shows how he handles that read, not how he plays a game.</p>
-      <p>Pick any dot on the rink to watch that shot.</p>
-    </div>
-  </details>
 
-  <section class="takeaways" aria-labelledby="takeaways-title">
-    <h1 id="takeaways-title" class="visually-hidden">What the practice shows</h1>
-    <div class="takeaway-row" id="takeaways"></div>
+  <div class="stage" id="stage">
+    <div class="views" role="radiogroup" aria-label="Camera">
+      <button type="button" role="radio" data-view="shooter" aria-checked="false">Shooter's view</button>
+      <button type="button" role="radio" data-view="above" aria-checked="false">From above</button>
+      <button type="button" role="radio" data-view="side">Side</button>
+      <button type="button" role="radio" data-view="behind" aria-checked="true">Behind the shooter</button>
+    </div>
+    <p class="phase" id="phase" aria-live="polite"></p>
+    <p class="stage-msg" id="stage-msg">Loading replay</p>
+  </div>
+
+  <section class="dock replay" id="replay" aria-labelledby="shot-title">
+    <div class="shot-head">
+      <div class="lower-third">
+        <h2 id="shot-title">Shot</h2>
+        <p class="shot-line" id="shot-line"></p>
+      </div>
+
+      <div class="stepper">
+        <button type="button" id="prev-shot" aria-label="Previous shot (k)">Previous</button>
+        <button type="button" id="next-shot" aria-label="Next shot (j)">Next</button>
+      </div>
+    </div>
+    <div class="transport">
+      <button type="button" class="play" id="play" aria-label="Play">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+      </button>
+      <div class="seg speed" role="radiogroup" aria-label="Playback speed">
+        <button type="button" role="radio" data-speed="0.25" aria-checked="false">Slow</button>
+        <button type="button" role="radio" data-speed="1" aria-checked="true">Real time</button>
+      </div>
+      <div class="timeline">
+        <div class="marks" id="marks"></div>
+        <input type="range" id="scrub" min="0" max="100" value="0" step="1" aria-label="Replay position">
+        <div class="setband" id="setband" aria-hidden="true"></div>
+      </div>
+      <output class="clock" id="clock" for="scrub">0.00 s</output>
+    </div>
+
+    <details class="key-pop">
+      <summary>What the lines mean</summary>
+      <p class="band-key">
+        <span class="key"><span class="k-moving"></span><span>Goalie moving (hips over <span id="set-speed">3</span> ft/s)</span></span>
+        <span class="key"><span class="k-set"></span>Goalie set</span>
+        <span class="key"><span class="k-angle"></span>Line from puck to centre of net</span>
+        <span class="key"><span class="k-chest"></span>Way his chest faces</span>
+        <span class="key" id="ghost-key" hidden><span class="k-ghost"></span>Where he should have been</span>
+        <span class="key">The shooter is drawn from the puck's path. Only the goalie and the puck were tracked: where he catches, carries and releases it is measured; how he skates in is not.</span>
+      </p>
+    </details>
   </section>
 
-  <div class="workspace">
+  <aside class="rail rail-left" id="rail-left" aria-label="The practice">
+    <section class="takeaways" aria-labelledby="takeaways-title">
+      <h2 id="takeaways-title" class="rail-label">The practice</h2>
+      <div class="takeaway-row" id="takeaways"></div>
+    </section>
+
     <section class="pane map-pane" aria-labelledby="map-title">
       <div class="pane-head">
         <h2 id="map-title">Where the shots came from</h2>
@@ -97,54 +153,15 @@
       <p class="empty" id="reps-empty" hidden>No shots match these filters. Try any distance, or untick On net only.</p>
     </section>
 
-    <section class="pane viewer" aria-labelledby="shot-title">
-      <div class="shot-head">
-        <div class="lower-third">
-          <h2 id="shot-title">Shot</h2>
-          <p class="shot-line" id="shot-line"></p>
-        </div>
-        <div class="stepper">
-          <button type="button" id="prev-shot" aria-label="Previous shot (k)">Previous</button>
-          <button type="button" id="next-shot" aria-label="Next shot (j)">Next</button>
-        </div>
-      </div>
+    <footer class="credit">
+      <p>Data from the Sport Performance Lab Open Data (CC BY-NC-SA 4.0), released for the Stathletes Big Data Cup 2027. Not endorsed by SPL or Stathletes.</p>
+      <p><a href="https://github.com/mtnnguyen/crease-gis">github.com/mtnnguyen/crease-gis</a></p>
+    </footer>
+  </aside>
 
-      <div class="replay" id="replay">
-        <div class="stage" id="stage">
-          <div class="views" role="radiogroup" aria-label="Camera">
-            <button type="button" role="radio" data-view="shooter" aria-checked="false">Shooter's view</button>
-            <button type="button" role="radio" data-view="above" aria-checked="false">From above</button>
-            <button type="button" role="radio" data-view="side">Side</button>
-            <button type="button" role="radio" data-view="behind" aria-checked="true">Behind the shooter</button>
-          </div>
-          <p class="phase" id="phase" aria-live="polite"></p>
-          <p class="stage-msg" id="stage-msg">Loading replay</p>
-        </div>
-        <div class="transport">
-          <button type="button" class="play" id="play" aria-label="Play">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
-          </button>
-          <div class="seg speed" role="radiogroup" aria-label="Playback speed">
-            <button type="button" role="radio" data-speed="0.25" aria-checked="false">Slow</button>
-            <button type="button" role="radio" data-speed="1" aria-checked="true">Real time</button>
-          </div>
-          <div class="timeline">
-            <div class="marks" id="marks"></div>
-            <input type="range" id="scrub" min="0" max="100" value="0" step="1" aria-label="Replay position">
-            <div class="setband" id="setband" aria-hidden="true"></div>
-          </div>
-          <output class="clock" id="clock" for="scrub">0.00 s</output>
-        </div>
-        <p class="band-key">
-          <span class="key"><span class="k-moving"></span><span>Goalie moving (hips over <span id="set-speed">3</span> ft/s)</span></span>
-          <span class="key"><span class="k-set"></span>Goalie set</span>
-          <span class="key"><span class="k-angle"></span>Line from puck to centre of net</span>
-          <span class="key"><span class="k-chest"></span>Way his chest faces</span>
-          <span class="key" id="ghost-key" hidden><span class="k-ghost"></span>Where he should have been</span>
-          <span class="key">The shooter is drawn from the puck's path. Only the goalie and the puck were tracked: where he catches, carries and releases it is measured; how he skates in is not.</span>
-        </p>
-      </div>
-
+  <aside class="rail rail-right" id="rail-right" aria-label="This shot">
+    <section class="pane viewer" aria-labelledby="verdicts-title">
+      <h2 id="verdicts-title" class="rail-label">This shot</h2>
       <div class="verdicts" id="verdicts">
         <article class="verdict" id="v-ready">
           <h3>Was he ready in time?</h3>
@@ -175,91 +192,97 @@
         </table>
       </details>
     </section>
+  </aside>
+
+  <div class="findings" id="findings" role="dialog" aria-modal="false" aria-labelledby="findings-title">
+    <div class="findings-head">
+      <h2 id="findings-title" class="rail-label">Findings</h2>
+      <nav class="findings-tabs" id="findings-tabs" aria-label="Findings"></nav>
+      <button type="button" class="close-btn" id="close-findings" aria-label="Close findings">Close</button>
+    </div>
+    <div class="findings-body" id="findings-body">
+      <section class="pane model" id="model" data-tab="Hard passes" aria-labelledby="model-title" hidden>
+        <div class="pane-head">
+          <h2 id="model-title">Which passes are hard? What the model expects</h2>
+        </div>
+        <p class="model-lede">A model fitted on this practice gives the chance he is set before the shot, from one thing he can't control: how far across the pass travels. Each dot is a shot. Pick one to watch it.</p>
+        <div class="model-grid">
+          <figure class="model-chart">
+            <svg id="xr-chart" class="xr-chart" role="img" aria-labelledby="xr-desc"><desc id="xr-desc">Chance he is set in time against pass width, with a 90% interval and one dot per shot</desc></svg>
+            <div class="map-tip" id="xr-tip" hidden></div>
+            <figcaption class="xr-key">
+              <span class="key"><span class="k-curve"></span>Expected chance he is set</span>
+              <span class="key"><span class="k-band"></span>90% interval</span>
+            </figcaption>
+          </figure>
+          <div class="model-facts" id="model-facts"></div>
+        </div>
+      </section>
+
+      <section class="pane model" id="cost" data-tab="Cost of a wide pass" aria-labelledby="cost-title" hidden>
+        <div class="pane-head">
+          <h2 id="cost-title">What does a wide pass cost him?</h2>
+        </div>
+        <p class="model-lede">The model above gives his chance of being set. When he isn't set he gives away far more net, so every pass comes with an expected cost: how many square inches of net we'd expect him to give away on a pass that wide, against his ideal spot.</p>
+        <div class="model-grid">
+          <figure class="model-chart">
+            <svg id="xc-chart" class="xr-chart" role="img" aria-labelledby="xc-desc"><desc id="xc-desc">Expected net given away against pass width, split into what he gives away when set and what not being set adds, with a 90% interval and the actual average for each third of passes</desc></svg>
+            <figcaption class="xr-key">
+              <span class="key"><span class="k-curve"></span>Expected net given away</span>
+              <span class="key"><span class="k-band"></span>90% interval</span>
+              <span class="key"><span class="k-avg"></span>Actual average, each third of passes</span>
+            </figcaption>
+          </figure>
+          <div class="model-facts" id="cost-facts"></div>
+        </div>
+        <div class="cost-reps" id="cost-reps"></div>
+      </section>
+
+      <section class="pane model" id="intime" data-tab="Time to get there" aria-labelledby="intime-title" hidden>
+        <div class="pane-head">
+          <h2 id="intime-title">Can he get there in time?</h2>
+        </div>
+        <p class="model-lede">Every pass starts two clocks: the time the play gives him, from the pass to the shot, and the time he needs to read it, push, slide across and stop on his spot. Both come from this practice. Each dot is a rep; the grey line runs out to what his best push would have left him. Pick one to watch it.</p>
+        <div class="model-grid">
+          <figure class="model-chart">
+            <svg id="it-chart" class="xr-chart" role="img" aria-labelledby="it-desc"><desc id="it-desc">Spare time at the release for every rep at his usual pace, out to his best, in three rows: set at the release, late and still sliding, late and stopped off the angle line</desc></svg>
+            <div class="map-tip" id="it-tip" hidden></div>
+            <figcaption class="xr-key">
+              <span class="key"><span class="k-reach"></span>From his usual pace out to his best</span>
+            </figcaption>
+          </figure>
+          <div class="model-facts" id="intime-facts"></div>
+        </div>
+      </section>
+
+      <section class="pane model" id="eyes" data-tab="Eyes and the short side" aria-labelledby="eyes-title" hidden>
+        <div class="pane-head">
+          <h2 id="eyes-title">Do his eyes lead, and where do the late shots go?</h2>
+        </div>
+        <p class="model-lede">Two questions a goalie coach asked after watching the clips. Does his head get to the shooter before he pushes? And when he's late, do shooters beat him by going back against his slide?</p>
+        <div class="model-grid eyes-grid">
+          <div class="model-facts" id="eyes-facts"></div>
+          <div class="model-facts" id="slide-facts"></div>
+        </div>
+      </section>
+
+      <section class="pane model" id="practice" data-tab="Fatigue" aria-labelledby="practice-title" hidden>
+        <div class="pane-head">
+          <h2 id="practice-title">Did he tire over the practice?</h2>
+        </div>
+        <p class="model-lede">Each line is an average of the nearest 9 shots, inside each block so the two sides never mix. The bottom panel is the time the shooters gave him, from the pass to the shot.</p>
+        <div class="model-grid">
+          <figure class="model-chart">
+            <svg id="pt-chart" class="xr-chart" role="img" aria-labelledby="pt-desc"><desc id="pt-desc">Share of shots he was set in time, net given away, and time from pass to shot, each as a 9-shot average across the practice, for the glove-side block (shots 1 to 41) and the blocker-side block (42 to 81)</desc></svg>
+          </figure>
+          <div class="model-facts" id="practice-facts"></div>
+        </div>
+      </section>
+    </div>
   </div>
-
-  <section class="pane model" id="model" aria-labelledby="model-title" hidden>
-    <div class="pane-head">
-      <h2 id="model-title">Which passes are hard? What the model expects</h2>
-    </div>
-    <p class="model-lede">A model fitted on this practice gives the chance he is set before the shot, from one thing he can't control: how far across the pass travels. Each dot is a shot. Pick one to watch it.</p>
-    <div class="model-grid">
-      <figure class="model-chart">
-        <svg id="xr-chart" class="xr-chart" role="img" aria-labelledby="xr-desc"><desc id="xr-desc">Chance he is set in time against pass width, with a 90% interval and one dot per shot</desc></svg>
-        <div class="map-tip" id="xr-tip" hidden></div>
-        <figcaption class="xr-key">
-          <span class="key"><span class="k-curve"></span>Expected chance he is set</span>
-          <span class="key"><span class="k-band"></span>90% interval</span>
-        </figcaption>
-      </figure>
-      <div class="model-facts" id="model-facts"></div>
-    </div>
-  </section>
-
-  <section class="pane model" id="cost" aria-labelledby="cost-title" hidden>
-    <div class="pane-head">
-      <h2 id="cost-title">What does a wide pass cost him?</h2>
-    </div>
-    <p class="model-lede">The model above gives his chance of being set. When he isn't set he gives away far more net, so every pass comes with an expected cost: how many square inches of net we'd expect him to give away on a pass that wide, against his ideal spot.</p>
-    <div class="model-grid">
-      <figure class="model-chart">
-        <svg id="xc-chart" class="xr-chart" role="img" aria-labelledby="xc-desc"><desc id="xc-desc">Expected net given away against pass width, split into what he gives away when set and what not being set adds, with a 90% interval and the actual average for each third of passes</desc></svg>
-        <figcaption class="xr-key">
-          <span class="key"><span class="k-curve"></span>Expected net given away</span>
-          <span class="key"><span class="k-band"></span>90% interval</span>
-          <span class="key"><span class="k-avg"></span>Actual average, each third of passes</span>
-        </figcaption>
-      </figure>
-      <div class="model-facts" id="cost-facts"></div>
-    </div>
-    <div class="cost-reps" id="cost-reps"></div>
-  </section>
-
-  <section class="pane model" id="intime" aria-labelledby="intime-title" hidden>
-    <div class="pane-head">
-      <h2 id="intime-title">Can he get there in time?</h2>
-    </div>
-    <p class="model-lede">Every pass starts two clocks: the time the play gives him, from the pass to the shot, and the time he needs to read it, push, slide across and stop on his spot. Both come from this practice. Each dot is a rep; the grey line runs out to what his best push would have left him. Pick one to watch it.</p>
-    <div class="model-grid">
-      <figure class="model-chart">
-        <svg id="it-chart" class="xr-chart" role="img" aria-labelledby="it-desc"><desc id="it-desc">Spare time at the release for every rep at his usual pace, out to his best, in three rows: set at the release, late and still sliding, late and stopped off the angle line</desc></svg>
-        <div class="map-tip" id="it-tip" hidden></div>
-        <figcaption class="xr-key">
-          <span class="key"><span class="k-reach"></span>From his usual pace out to his best</span>
-        </figcaption>
-      </figure>
-      <div class="model-facts" id="intime-facts"></div>
-    </div>
-  </section>
-
-  <section class="pane model" id="eyes" aria-labelledby="eyes-title" hidden>
-    <div class="pane-head">
-      <h2 id="eyes-title">Do his eyes lead, and where do the late shots go?</h2>
-    </div>
-    <p class="model-lede">Two questions a goalie coach asked after watching the clips. Does his head get to the shooter before he pushes? And when he's late, do shooters beat him by going back against his slide?</p>
-    <div class="model-grid eyes-grid">
-      <div class="model-facts" id="eyes-facts"></div>
-      <div class="model-facts" id="slide-facts"></div>
-    </div>
-  </section>
-
-  <section class="pane model" id="practice" aria-labelledby="practice-title" hidden>
-    <div class="pane-head">
-      <h2 id="practice-title">Did he tire over the practice?</h2>
-    </div>
-    <p class="model-lede">Each line is an average of the nearest 9 shots, inside each block so the two sides never mix. The bottom panel is the time the shooters gave him, from the pass to the shot.</p>
-    <div class="model-grid">
-      <figure class="model-chart">
-        <svg id="pt-chart" class="xr-chart" role="img" aria-labelledby="pt-desc"><desc id="pt-desc">Share of shots he was set in time, net given away, and time from pass to shot, each as a 9-shot average across the practice, for the glove-side block (shots 1 to 41) and the blocker-side block (42 to 81)</desc></svg>
-      </figure>
-      <div class="model-facts" id="practice-facts"></div>
-    </div>
-  </section>
+  <div class="scrim" id="scrim" hidden></div>
 </main>
 
-<footer class="credit">
-  <p>Data from the Sport Performance Lab Open Data (CC BY-NC-SA 4.0), released for the Stathletes Big Data Cup 2027. Not endorsed by SPL or Stathletes.</p>
-  <p><a href="https://github.com/mtnnguyen/crease-gis">github.com/mtnnguyen/crease-gis</a></p>
-</footer>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 </body>
 </html>

@@ -2,6 +2,7 @@ import {
   CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadPractice, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
+import { safeArea, showMap, showShot, theatre, wireLayout } from './layout.js';
 import { createCostChart } from './views/cost.js';
 import { createExpectedChart } from './views/expected.js';
 import { createInTimeChart } from './views/intime.js';
@@ -61,6 +62,11 @@ function bars(rows, max = 100) {
       <span class="bar-value">${text}</span></div>`).join('')}</div>`;
 }
 
+// The short form of a takeaway, shown as a small tile beside the replay.
+function tile(stat, label) {
+  return `<button type="button" class="tile" aria-expanded="false"><span class="tile-stat">${stat}</span><span class="tile-label">${label}</span></button>`;
+}
+
 function takeaways() {
   const S = state.shots;
   const n = S.length;
@@ -75,9 +81,12 @@ function takeaways() {
       .sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
     const waffle = cells.map(({ s, k }) => `<button type="button" class="cell" style="background:${OUTCOME[k][1]}" data-id="${s.id}" aria-label="Shot ${s.seq}: ${OUTCOME[k][0].toLowerCase()}"></button>`).join('');
     cards.push(`<article class="takeaway">
+      ${tile(`${count('set')}<small>/${n}</small>`, 'beat the pass')}
+      <div class="takeaway-body">
       <h2>He beat the pass on ${count('set')} of ${n} shots</h2>
       <div class="waffle" role="group" aria-label="One square per shot">${waffle}</div>
       <ul class="key-list">${order.map((k) => `<li><span class="swatch" style="background:${OUTCOME[k][1]}"></span>${OUTCOME[k][0]}<b>${count(k)}</b></li>`).join('')}</ul>
+      </div>
     </article>`);
   }
 
@@ -93,6 +102,8 @@ function takeaways() {
     const headline = areas.length > 1 ? 'The pass beats him most in two spots'
       : `The pass beats him most from the ${sideLabel(sides[0]).toLowerCase()}`;
     cards.push(`<article class="takeaway">
+      ${tile(`${a}<small>/${hot.length}</small>`, `in time from his ${areas.length > 1 ? 'two trouble spots' : 'trouble spot'}`)}
+      <div class="takeaway-body">
       <h2>${headline}</h2>
       <p>Shots from ${areas.join(', and from ')}.</p>
       ${bars([
@@ -100,6 +111,7 @@ function takeaways() {
         ['Everywhere else', pct(b, rest.length), `${b} of ${rest.length} in time`, 'var(--good)'],
       ])}
       <button type="button" class="link-btn" id="show-hot">Show these on the rink</button>
+      </div>
     </article>`);
   }
 
@@ -113,6 +125,8 @@ function takeaways() {
     const unit = key === 'gap' ? ' sq in' : '%';
     const max = Math.max(setV, lateV) * 1.1 || 1;
     cards.push(`<article class="takeaway">
+      ${tile(`${Math.round(lateV)}${key === 'gap' ? '' : '<small>%</small>'}`, key === 'gap' ? `sq in of net given away late, ${Math.round(setV)} when set` : `of the net open when late, ${Math.round(setV)}% when set`)}
+      <div class="takeaway-body">
       <h2>${lateV > setV ? 'Being late costs him net' : 'Being late did not cost him net'}</h2>
       <p>${key === 'gap'
         ? 'Extra net the shooter could see, compared with him standing in the ideal spot. A blocker face (8 by 15 in) is 120 sq in.'
@@ -121,6 +135,7 @@ function takeaways() {
         ['Set in time', setV, `${Math.round(setV)}${unit}`, 'var(--good)'],
         ['Still sliding', lateV, `${Math.round(lateV)}${unit}`, 'var(--bad)'],
       ], max)}
+      </div>
     </article>`);
   }
 
@@ -136,7 +151,7 @@ function takeaways() {
       refresh();
       const worst = [...hot].sort((x, y) => badness('btp', y.btp) - badness('btp', x.btp))[0];
       if (worst) select(worst.id);
-      $('map-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showMap();
     });
   }
 }
@@ -379,7 +394,7 @@ async function modelSection() {
     label: (id) => `Shot ${seq.get(id) ?? id.split('_').pop()}`,
     onPick: (id) => {
       select(id);
-      $('shot-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showShot();
     },
   });
   const cut = Math.round((1 - d.odds_per_ft) * 100);
@@ -461,7 +476,7 @@ async function costSection() {
     const b = e.target.closest('button[data-id]');
     if (!b) return;
     select(b.dataset.id);
-    $('shot-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showShot();
   });
   if (state.selected) {
     xcChart.setSelected(state.selected, shotLabel(state.selected));
@@ -498,7 +513,7 @@ async function inTimeSection() {
     label: shotLabel,
     onPick: (id) => {
       select(id);
-      $('shot-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showShot();
     },
   });
   const inReach = d.counts['in reach'];
@@ -589,12 +604,11 @@ async function practiceSection() {
     <p class="fact-fine">Each measure is fitted against shot order with shot side and pass width in the model, so the trend comes from inside each block. p-values come from shuffling shot order within each block. Warm-up and learning the drill look the same in this data. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/practice_trend.md">How it works</a></p>`;
 }
 
-const stacked = window.matchMedia('(max-width: 1180px)');
 
 async function select(id, { reveal = false } = {}) {
   const s = state.shots.find((d) => d.id === id);
   if (!s) return;
-  if (reveal && stacked.matches) $('shot-title').scrollIntoView({ block: 'start' });
+  if (reveal && !theatre.matches) $('shot-title').scrollIntoView({ block: 'start' });
   state.selected = id;
   history.replaceState(null, '', `#${id.split('_').pop()}`);
   $('shot-title').textContent = `Shot ${s.seq}`;
@@ -729,6 +743,7 @@ async function startReplay() {
       msg: $('stage-msg'),
       ghostKey: $('ghost-key'),
       setSpeed: state.meta.set_speed_fps ?? 3,
+      safeArea,
     });
     if (pendingTrack) replay.load(pendingTrack);
   } catch (err) {
@@ -754,6 +769,7 @@ async function main() {
   wireControls();
   takeaways();
   wireTips();
+  wireLayout();
   refresh();
   startReplay();
   const fromHash = location.hash.slice(1);
