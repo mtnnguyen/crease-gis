@@ -1,5 +1,5 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadInTime, loadPractice, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadPractice, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
 import { createCostChart } from './views/cost.js';
@@ -522,6 +522,73 @@ async function inTimeSection() {
   }
 }
 
+// Coach follow-ups: does his head lead his push, and where do shots go when he's late?
+async function eyesSection() {
+  let d;
+  try {
+    d = await loadEyes();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  const [lk, ln] = d.short_late;
+  const [sk, sn] = d.short_set;
+  $('eyes-facts').innerHTML = `
+    <h3>His eyes beat the pass</h3>
+    <div class="fact">
+      <p class="fact-big">${d.head_on_s.toFixed(2)} s <small>his head is on the shooter</small><br>${d.puck_arrives_s.toFixed(2)} s <small>the puck gets there</small></p>
+      <p>Typical times from the start of the pass. His head points at the shooter about half a second before the puck arrives, on ${d.head_first_n} of ${d.n} reps. At that moment the puck is still about ${d.puck_off_deg}° away from the shooter, so he's reading where the pass is going, not following the puck.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${d.head_before_push_s.toFixed(2)} s <small>head turns before the push</small></p>
+      <p>His head starts to turn before his hips push on ${d.head_before_push_n} of the ${d.push_n} reps where he pushed, and reaches the shooter about ${d.head_before_shoulders_s.toFixed(2)} s ahead of his shoulders. At the shot it's typically within ${d.head_off_release_deg}° of the shooter.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">No link <small>to being set in time</small></p>
+      <p>He was set in time on ${d.set_rate_head_first}% of reps when his head turned first and ${d.set_rate_push_first}% when his push did, but that gap goes away once you allow for how much time he had and how far the pass moved across (p = ${d.p_head_first.toFixed(2)}). His read is already early. When he's late, the read isn't the slow part.</p>
+    </div>`;
+  $('slide-facts').innerHTML = `
+    <h3>When he's late, the short side opens</h3>
+    <div class="fact">
+      <p class="fact-big">${d.sliding_to_short_n} of ${d.sliding_n} <small>slides head for the short-side post</small></p>
+      <p>When he's still moving at the shot, he's almost always sliding toward the post on the shooter's side. Most of those shots still went back the other way, behind his slide (${d.behind_n} of ${d.sliding_n}).</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${pct(lk, ln)}% <small>short side when he's late</small><br>${pct(sk, sn)}% <small>when he's set</small></p>
+      <p>Shooters didn't beat his late reps by going back against the slide. They went short side, to the net he hadn't covered yet: ${lk} of ${ln} late reps against ${sk} of ${sn} set reps (p = ${d.p_short.toFixed(2)}).</p>
+    </div>
+    <p class="fact-fine">Read this one as a lean, not a rule. Counting only shots on net it's ${d.short_late_on_net[0]} of ${d.short_late_on_net[1]} against ${d.short_set_on_net[0]} of ${d.short_set_on_net[1]} (p = ${d.p_short_on_net.toFixed(2)}). On late reps his hips are also further off the puck line, which opens the short side by itself, and once that's allowed for the difference isn't clear (p = ${d.p_short_adjusted.toFixed(2)}). These are practice shooters, who may not be reading him at all. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/eyes_and_slide.md">How it was measured</a></p>`;
+  $('eyes').hidden = false;
+}
+
+// Change over the practice: did anything get worse as he went? Pass width held fixed.
+async function practiceSection() {
+  let d;
+  try {
+    d = await loadPractice();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  $('practice').hidden = false;   // shown first so the chart can measure its width
+  createPracticeChart($('pt-chart'), d);
+  const w = d.pass_width;
+  const t = d.glove_thirds;
+  const best = Math.min(...Object.values(w).map((r) => r[4]));
+  $('practice-facts').innerHTML = `
+    <div class="fact">
+      <p class="fact-big">Nothing got worse</p>
+      <p>Holding pass width fixed, over a 40-shot block he was set in time ${Math.round(w.set[0])} points more often and gave away ${in2(-w.gap[0])} less net. His readiness score and the time it took him to get set didn't move clearly. The one measure that moved the way tired legs would is his push, about ${Math.abs(w.push[0]).toFixed(1)} ft/s softer, yet he got set sooner, not later. None of the five clears the bar once you allow for checking five at once (adjusted p ${best.toFixed(2)} or more).</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${Math.round(-w.readiness[5])} points <small>most his readiness could have dropped</small></p>
+      <p>The most fatigue these shots still allow over a block (one-sided 95%): readiness down ${Math.round(-w.readiness[5])} points, ${w.set_clock[5].toFixed(2)} s slower to get set. There's no room at all for his set rate to fall or for more net given away.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${t.late.set}% <small>set in time, shots ${t.late.from} to ${t.late.to}</small></p>
+      <p>Late in the glove-side block he was set on ${t.late.set}% of shots, up from ${t.early.set}%, and pushed softer (${t.late.push} vs ${t.early.push} ft/s). The shooters also shot from further out (${t.late.dist} vs ${t.early.dist} ft) and gave him more time (${t.late.time.toFixed(2)} vs ${t.early.time.toFixed(2)} s). With distance and time held fixed he still got set sooner and gave away less net late in that block, but it's one stretch of one practice.</p>
+    </div>
+    <p class="fact-fine">Each measure is fitted against shot order with shot side and pass width in the model, so the trend comes from inside each block. p-values come from shuffling shot order within each block. Warm-up and learning the drill look the same in this data. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/practice_trend.md">How it works</a></p>`;
+}
+
 const stacked = window.matchMedia('(max-width: 1180px)');
 
 async function select(id, { reveal = false } = {}) {
@@ -695,6 +762,7 @@ async function main() {
   modelSection();
   costSection();
   inTimeSection();
+  eyesSection();
   practiceSection();
 }
 

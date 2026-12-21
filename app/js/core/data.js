@@ -18,6 +18,7 @@ export const loadTrack = (id) => getJSON(`data/tracks/${id}.json`);
 export const loadExpected = () => getJSON('data/expected_ready.json');
 export const loadCost = () => getJSON('data/expected_cost.json');
 export const loadInTime = () => getJSON('data/in_time.json');
+export const loadEyes = () => getJSON('data/eyes_and_slide.json');
 export const loadPractice = () => getJSON('data/practice.json');
 
 // worse: +1 if a higher value is worse for the goalie, -1 if lower is worse,
