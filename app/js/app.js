@@ -1,9 +1,10 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadInTime, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
 import { createCostChart } from './views/cost.js';
 import { createExpectedChart } from './views/expected.js';
+import { createInTimeChart } from './views/intime.js';
 import { createIceMap } from './views/icemap.js';
 import { renderShooterView } from './views/shooterview.js';
 
@@ -17,6 +18,8 @@ let iceMap;
 let xrChart = null;
 let xcChart = null;
 let costShots = null;
+let itChart = null;
+let itShots = null;
 let replay = null;
 let pendingTrack = null;
 let colour = () => '#c9d1da';
@@ -456,6 +459,59 @@ async function costSection() {
   }
 }
 
+// Can he get there in time: the time the play gives him against the time he needs.
+const secs = (v) => `${v.toFixed(2)} s`;
+
+function inTimeThisShot(id) {
+  const box = $('it-shot');
+  const s = itShots?.get(id);
+  if (!box || !s) return;
+  const [, puck, best, usual, set, , , , dist, ft, why] = s;
+  const left = puck - usual;
+  const ended = set ? 'He was set in time.' : why === 'still moving' ? 'He was still sliding at the shot.' : 'He stopped, but off the angle line.';
+  const call = left >= 0 ? `${secs(left)} to spare at his usual pace` : best <= puck ? `${secs(-left)} short at his usual pace, in reach only at his best` : 'out of reach even at his best';
+  box.innerHTML = `
+    <p class="fact-big">${secs(puck)} <small>the play gave him</small><br>${secs(usual)} <small>he needed at his usual pace</small></p>
+    <p>${shotLabel(id)}: a ${ft.toFixed(1)} ft pass that left his spot ${dist.toFixed(1)} ft away. At his best he needed ${secs(best)}, so this was ${call}. ${ended}</p>`;
+}
+
+async function inTimeSection() {
+  let d;
+  try {
+    d = await loadInTime();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  itShots = new Map(d.shots.map((r) => [r[0], r]));
+  $('intime').hidden = false;
+  itChart = createInTimeChart($('it-chart'), $('it-tip'), d, {
+    label: shotLabel,
+    onPick: (id) => {
+      select(id);
+      $('shot-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+  });
+  const inReach = d.counts['in reach'];
+  const best = d.counts['only at his best'];
+  const out = d.counts['out of reach'][0];
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  $('intime-facts').innerHTML = `
+    <div class="fact">
+      <p class="fact-big">${inReach[0]} of ${d.n} <small>in reach at his usual pace</small></p>
+      <p>${out === 0 ? 'No pass was out of reach for his best push.' : `${out} were out of reach even at his best.`} ${best[0]} needed better than his usual (90% interval ${best[1]} to ${best[2]}). At his best he could have been set before the shooter had the puck on ${d.catch_at_best === 1 ? 'every pass' : `${pct(d.catch_at_best)} of passes`}.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${secs(d.spare['still moving'])} <small>spare when still sliding</small><br>${secs(d.spare['off angle'])} <small>when he stopped off the line</small></p>
+      <p>Median spare time on his ${d.n_late} late reps. The ${d.late_reason['still moving']} sliding reps were tight. The ${d.late_reason['off angle']} off-the-line reps had the time: he got there and stopped in the wrong spot. Wide passes don't come faster, they need more travel, so his spare time drops from ${secs(d.spare.short)} to ${secs(d.spare.wide)}.</p>
+    </div>
+    <div class="fact" id="it-shot"></div>
+    <p class="fact-fine">His usual clock is a little quick: on reps he made, the real move took ${secs(d.calibration_s)} longer. Slowed by that much, all ${d.late_reason['off angle']} off-the-line reps are still in reach and ${d.slowed_in_reach['still moving']} of ${d.late_reason['still moving']} sliding ones. It says whether the time was there, not whether he'll use it: as a predictor of being set it ranks reps worse than pass width (AUC ${d.auc.margin.toFixed(2)} vs ${d.auc.width.toFixed(2)}). One goalie, one practice. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/in_time.md">How it works</a></p>`;
+  if (state.selected) {
+    itChart.setSelected(state.selected);
+    inTimeThisShot(state.selected);
+  }
+}
+
 const stacked = window.matchMedia('(max-width: 1180px)');
 
 async function select(id, { reveal = false } = {}) {
@@ -472,6 +528,8 @@ async function select(id, { reveal = false } = {}) {
   xrChart?.setSelected(id);
   xcChart?.setSelected(id, shotLabel(id));
   costThisShot(id);
+  itChart?.setSelected(id);
+  inTimeThisShot(id);
   refresh();
   const row = $('reps').querySelector(`tr[data-id="${id}"]`);
   if (row) row.scrollIntoView({ block: 'nearest' });
@@ -626,6 +684,7 @@ async function main() {
   if (start) select(start.id);
   modelSection();
   costSection();
+  inTimeSection();
 }
 
 main();

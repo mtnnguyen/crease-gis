@@ -25,6 +25,7 @@ STEPS = [
     "coach_report",         # positioning gap, Beat the Pass, hot spots v2, findings tests
     "robustness",           # robustness checks on the findings
     "time_budget",          # read, push and settle time; push efficiency vs his best
+    "in_time",              # puck clock against his clock: could he get there in time?
     "expected_ready",       # chance he is set in time given the pass width
     "expected_cost",        # net a pass is expected to cost him, against what it did
     "time_split",           # do early-practice findings hold in the late shots?
