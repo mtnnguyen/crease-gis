@@ -24,7 +24,7 @@ For every rep I measure two things. Was he set in time, meaning stopped and on t
 
 **[Open the first card, "A wide pass makes the shot harder".]**
 
-Here's the answer. On passes under 15 feet across he's set 82% of the time. On longer ones, 46%. When he's set he gives away about 17 square inches. When he's still sliding, 132, which is about a whole blocker. Put those together and a 5-foot pass is expected to cost him 13 square inches of net. A 20-foot pass costs 49. That's shot difficulty the shooter didn't create. The pass did.
+Here's the answer. On passes under 15 feet across he's set 82% of the time. On longer ones, 46%. When he's set he gives away about 17 square inches. When he isn't, 113, which is about a whole blocker. Put those together and a 5-foot pass is expected to cost him 13 square inches of net. A 20-foot pass costs 49. That's shot difficulty the shooter didn't create. The pass did.
 
 **[Open Findings, "Eyes and the short side".]**
 
@@ -48,7 +48,7 @@ What it doesn't claim: one goalie, one practice, no game outcomes. At 73 shots a
 
 For a lightning round or a video intro.
 
-> Goalie coaches say "beat the pass". I measured it. One goalie, 73 reps of a pass from behind the net to the slot, his body tracked 60 times a second. On short passes he's set before the shot 82% of the time; on passes over 15 feet, 46%. When he's still sliding he leaves about a blocker's worth of extra net. So a 20-foot pass is expected to cost him almost four times the net a 5-foot pass does. The read isn't the problem: his eyes are on the shooter half a second early. And on every late rep he has a set rep on a near-identical pass in the same practice. What changes is the stop: when he misses, he slides past the line and opens the short side. Two drills fix that, and every rep is on the site to watch next to his best on the same look.
+> Goalie coaches say "beat the pass". I measured it. One goalie, 73 reps of a pass from behind the net to the slot, his body tracked 60 times a second. On short passes he's set before the shot 82% of the time; on passes over 15 feet, 46%. When he isn't set he leaves about a blocker's worth of extra net. So a 20-foot pass is expected to cost him almost four times the net a 5-foot pass does. The read isn't the problem: his eyes are on the shooter half a second early. And on every late rep he has a set rep on a near-identical pass in the same practice. What changes is the stop: when he misses, he slides past the line and opens the short side. Two drills fix that, and every rep is on the site to watch next to his best on the same look.
 
 ## Demo path
 
