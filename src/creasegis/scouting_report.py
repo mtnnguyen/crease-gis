@@ -237,7 +237,7 @@ def html(n: dict) -> str:
         <h3>Beat the long pass into the slot</h3>
         <p>On passes 15 ft or more across he is set at the release on {pct(n['wide_set'])} of reps ({n['n_wide']} reps),
         against {pct(n['short_set'])} on shorter passes (p = {n['wide_p']:.3f}). Those misses split between still sliding
-        at the release ({n['wide_moving']}) and stopping past the line ({n['wide_off']}); on shorter passes he is still
+        at the release ({n['wide_moving']}) and stopping off the line ({n['wide_off']}); on shorter passes he is still
         moving on only {n['short_moving']}. It isn't the read ({n['read_long']:.2f} s vs {n['read_short']:.2f} s on shorter
         passes): his push runs at {pct(n['push_eff'])} of his best. Still sliding at the release, he gives away
         {n['moving_gap']:.0f} in² against {n['set_gap']:.0f} in² when set.</p>

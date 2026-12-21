@@ -44,7 +44,7 @@ export function createExpectedChart(svg, tip, data, { label, onPick }) {
   el('text', { x: (M.l + W - M.r) / 2, y: H - 6, class: 'xr-label', 'text-anchor': 'middle' }, g)
     .textContent = 'How far across the pass travels (ft)';
   el('text', { x: M.l, y: M.t - 14, class: 'xr-strip-label' }, g).textContent = 'Set in time';
-  el('text', { x: M.l + 2, y: bottom + STRIP / 2 + 2, class: 'xr-strip-label', 'dominant-baseline': 'middle' }, g).textContent = 'Still sliding';
+  el('text', { x: M.l + 2, y: bottom + STRIP / 2 + 2, class: 'xr-strip-label', 'dominant-baseline': 'middle' }, g).textContent = 'Not set in time';
 
   // 90% interval and expected curve
   const c = data.curve;
@@ -68,7 +68,7 @@ export function createExpectedChart(svg, tip, data, { label, onPick }) {
     const j = jitter(id);
     const cy = set ? M.t + 4 + j * (STRIP - 8) : H - M.b - STRIP + 4 + j * (STRIP - 8);
     const d = el('circle', { cx: x(ft), cy, r: 5, class: set ? 'xr-dot set' : 'xr-dot late', tabindex: 0, role: 'button' }, dotLayer);
-    const text = `${label(id)}: pass ${ft.toFixed(1)} ft across, ${set ? 'set in time' : 'still sliding'}. Expected ${Math.round(xr)}%.`;
+    const text = `${label(id)}: pass ${ft.toFixed(1)} ft across, ${set ? 'set in time' : 'not set in time'}. Expected ${Math.round(xr)}%.`;
     d.setAttribute('aria-label', text);
     const show = () => {
       tip.textContent = text;

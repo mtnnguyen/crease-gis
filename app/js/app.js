@@ -565,7 +565,7 @@ async function eyesSection() {
     <h3>When he's late, the short side opens</h3>
     <div class="fact">
       <p class="fact-big">${d.sliding_to_short_n} of ${d.sliding_n} <small>slides head for the short-side post</small></p>
-      <p>When he's still moving at the shot, he's almost always sliding toward the post on the shooter's side. Most of those shots still went back the other way, behind his slide (${d.behind_n} of ${d.sliding_n}).</p>
+      <p>When his hips are still drifting sideways at the shot (${d.sliding_n} of ${d.n} reps: any drift of 1 ft/s or more, a much looser test than "still sliding", which takes 3 ft/s), he's almost always moving toward the post on the shooter's side. Most of those shots still went back the other way, behind his slide (${d.behind_n} of ${d.sliding_n}).</p>
     </div>
     <div class="fact">
       <p class="fact-big">${pct(lk, ln)}% <small>short side when he's late</small><br>${pct(sk, sn)}% <small>when he's set</small></p>
