@@ -1,9 +1,10 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadPractice, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
 import { createCostChart } from './views/cost.js';
 import { createExpectedChart } from './views/expected.js';
+import { createPracticeChart } from './views/practice.js';
 import { createIceMap } from './views/icemap.js';
 import { renderShooterView } from './views/shooterview.js';
 
@@ -456,6 +457,35 @@ async function costSection() {
   }
 }
 
+// Change over the practice: did anything get worse as he went? Pass width held fixed.
+async function practiceSection() {
+  let d;
+  try {
+    d = await loadPractice();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  $('practice').hidden = false;   // shown first so the chart can measure its width
+  createPracticeChart($('pt-chart'), d);
+  const w = d.pass_width;
+  const t = d.glove_thirds;
+  const best = Math.min(...Object.values(w).map((r) => r[4]));
+  $('practice-facts').innerHTML = `
+    <div class="fact">
+      <p class="fact-big">Nothing got worse</p>
+      <p>Holding pass width fixed, over a 40-shot block he was set in time ${Math.round(w.set[0])} points more often and gave away ${in2(-w.gap[0])} less net. His readiness score and the time it took him to get set didn't move clearly. The one measure that moved the way tired legs would is his push, about ${Math.abs(w.push[0]).toFixed(1)} ft/s softer, yet he got set sooner, not later. None of the five clears the bar once you allow for checking five at once (adjusted p ${best.toFixed(2)} or more).</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${Math.round(-w.readiness[5])} points <small>most his readiness could have dropped</small></p>
+      <p>The most fatigue these shots still allow over a block (one-sided 95%): readiness down ${Math.round(-w.readiness[5])} points, ${w.set_clock[5].toFixed(2)} s slower to get set. There's no room at all for his set rate to fall or for more net given away.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${t.late.set}% <small>set in time, shots ${t.late.from} to ${t.late.to}</small></p>
+      <p>Late in the glove-side block he was set on ${t.late.set}% of shots, up from ${t.early.set}%, and pushed softer (${t.late.push} vs ${t.early.push} ft/s). The shooters also shot from further out (${t.late.dist} vs ${t.early.dist} ft) and gave him more time (${t.late.time.toFixed(2)} vs ${t.early.time.toFixed(2)} s). With distance and time held fixed he still got set sooner and gave away less net late in that block, but it's one stretch of one practice.</p>
+    </div>
+    <p class="fact-fine">Each measure is fitted against shot order with shot side and pass width in the model, so the trend comes from inside each block. p-values come from shuffling shot order within each block. Warm-up and learning the drill look the same in this data. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/practice_trend.md">How it works</a></p>`;
+}
+
 const stacked = window.matchMedia('(max-width: 1180px)');
 
 async function select(id, { reveal = false } = {}) {
@@ -626,6 +656,7 @@ async function main() {
   if (start) select(start.id);
   modelSection();
   costSection();
+  practiceSection();
 }
 
 main();
