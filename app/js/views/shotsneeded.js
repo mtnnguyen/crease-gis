@@ -49,12 +49,13 @@ export function createShotsNeededChart(svg, data, onMove) {
   el('line', { x1: x(data.practice), x2: x(data.practice), y1: top, y2: bottom, class: 'sn-now' }, svg);
 
   const titles = [];
+  const labels = el('g', {});
   panels.forEach((p, i) => {
     const y0 = M.t + i * (ph + gapH) + gapH;
     const y = (v) => y0 + ph - ((Math.max(p.lo, Math.min(p.hi, v)) - p.lo) / (p.hi - p.lo)) * ph;
     p.y = y;
     const g = el('g', {}, svg);
-    titles.push(el('text', { x: M.l, y: y0 - 9, class: 'pt-panel-title' }, g));
+    titles.push(el('text', { x: M.l, y: y0 - 9, class: 'pt-panel-title' }, labels));
     for (let v = p.lo; v <= p.hi + 1e-9; v += p.step) {
       el('line', { x1: M.l, x2: W - M.r, y1: y(v), y2: y(v), class: v === 0 && p.lo < 0 ? 'xr-grid pt-zero' : 'xr-grid' }, g);
       el('text', { x: M.l - 8, y: y(v), class: 'xr-tick', 'text-anchor': 'end', 'dominant-baseline': 'middle' }, g)
@@ -79,6 +80,7 @@ export function createShotsNeededChart(svg, data, onMove) {
   });
 
   const cursor = el('line', { y1: top, y2: bottom, class: 'sn-cursor' }, svg);
+  svg.append(labels); // panel titles sit above the practice and cursor lines
 
   function setN(n) {
     n = Math.max(10, Math.min(N_MAX, Math.round(n)));
