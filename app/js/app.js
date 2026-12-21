@@ -2,7 +2,7 @@ import {
   CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadPractice, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
-import { safeArea, showMap, showShot, theatre, wireLayout } from './layout.js';
+import { openFindings, safeArea, showMap, showShot, theatre, wireLayout } from './layout.js';
 import { createCostChart } from './views/cost.js';
 import { createExpectedChart } from './views/expected.js';
 import { createInTimeChart } from './views/intime.js';
@@ -43,7 +43,8 @@ function blockers(in2) {
 
 const pct = (k, n) => (n ? Math.round((k / n) * 100) : 0);
 
-// How each rep ended: set and on the line, set but off the line, or still moving.
+// How each rep ended: set and on the line, stopped but off the line, or still moving.
+// "Set" always means stopped and on the angle line, so the middle case is never called set.
 function outcome(s) {
   if (s.not_set) return s.not_set === 'set' ? 'set' : s.not_set === 'off angle' ? 'off' : 'late';
   if (Number.isFinite(s.btp)) return s.btp > 0 ? 'set' : 'late';
@@ -51,7 +52,7 @@ function outcome(s) {
 }
 const OUTCOME = {
   set: ['Set in time, on the angle', 'var(--good)'],
-  off: ['Set in time, but off the angle', 'var(--warn)'],
+  off: ['Stopped in time, but off the angle', 'var(--warn)'],
   late: ['Still sliding when the shot came', 'var(--bad)'],
 };
 
@@ -264,7 +265,7 @@ function verdicts(s) {
     call.textContent = 'Yes';
     $('ready-note').textContent = Number.isFinite(s.btp) ? `Set ${s.btp.toFixed(2)} s before the shot.` : 'Set before the shot.';
   } else if (k === 'off') {
-    call.textContent = 'Set, wrong spot';
+    call.textContent = 'Stopped, wrong spot';
     $('ready-note').textContent = 'He stopped moving in time, but not on the line between the puck and the net.';
   } else if (k === 'late') {
     call.textContent = 'No';
@@ -422,7 +423,7 @@ const shotLabel = (id) => {
   const s = state.shots.find((r) => r.id === id);
   return `Shot ${s ? s.seq : id.split('_').pop()}`;
 };
-const in2 = (v) => `${Math.round(v)} in²`;
+const in2 = (v) => `${Math.round(v)} sq in`;
 
 function costThisShot(id) {
   const box = $('cost-shot');
@@ -437,6 +438,40 @@ function costThisShot(id) {
     <p>${shotLabel(id)}: the pass went ${ft.toFixed(1)} ft across and he was ${set ? 'set in time' : 'not set in time'}. ${in2(late)} of the expected cost comes from the chance he isn't set on a pass that wide. He gave away ${call}.</p>`;
 }
 
+// Open the findings at one section: on the sheet on a wide screen, in the page otherwise.
+function showFinding(id) {
+  const sec = $(id);
+  if (!sec) return;
+  if (theatre.matches) {
+    openFindings(true);
+    const body = $('findings-body');
+    body.scrollTo({ top: sec.offsetTop - body.offsetTop });
+  } else {
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+// The research question in one card, put first: how much harder a wide pass makes the shot.
+function difficultyCard(d) {
+  const a5 = d.at_ft['5'].late[0];
+  const a20 = d.at_ft['20'].late[0];
+  const max = Math.max(a5, a20) * 1.1 || 1;
+  const sq = (v) => `${Math.round(v)} sq in`;
+  $('takeaways').insertAdjacentHTML('afterbegin', `<article class="takeaway">
+      ${tile(`${Math.round(a20)}`, `sq in expected on a 20 ft pass, ${Math.round(a5)} on a 5 ft pass`)}
+      <div class="takeaway-body">
+      <h2>A wide pass makes the shot harder</h2>
+      <p>The further the pass travels across, the less often he is set before the shot, and the more net the shooter sees when he isn't. Put together, this is the net we'd expect a pass to cost him through being late.</p>
+      ${bars([
+        ['5 ft pass', a5, sq(a5), 'var(--good)'],
+        ['20 ft pass', a20, sq(a20), 'var(--bad)'],
+      ], max)}
+      <button type="button" class="link-btn" id="show-cost">See how it's worked out</button>
+      </div>
+    </article>`);
+  $('show-cost').addEventListener('click', () => showFinding('cost'));
+}
+
 async function costSection() {
   let d;
   try {
@@ -446,6 +481,7 @@ async function costSection() {
   }
   costShots = new Map(d.shots.map((r) => [r[0], r]));
   $('cost').hidden = false;   // shown first so the chart can measure its width
+  difficultyCard(d);
   xcChart = createCostChart($('xc-chart'), d);
   const a5 = d.at_ft['5'];
   const a20 = d.at_ft['20'];
@@ -457,10 +493,10 @@ async function costSection() {
     </div>
     <div class="fact">
       <p class="fact-big">${in2(c)} <small>more when not set</small></p>
-      <p>He gives away ${in2(d.gap_not_set[0])} on average when he isn't set in time and ${in2(d.gap_set[0])} when he is (90% interval for the difference ${Math.round(clo)} to ${Math.round(chi)} in²). The whole net is ${d.net_in2.toLocaleString('en')} in².</p>
+      <p>He gives away ${in2(d.gap_not_set[0])} on average when he isn't set in time and ${in2(d.gap_set[0])} when he is (90% interval for the difference ${Math.round(clo)} to ${Math.round(chi)} sq in). The whole net is ${d.net_in2.toLocaleString('en')} sq in.</p>
     </div>
     <div class="fact" id="cost-shot"></div>
-    <p class="fact-fine">Good as a rating of how hard a pass is and as an average over many passes. It can't call a single rep: on shots it hadn't seen, its error (${d.fit.rmse} in²) is no better than using his average gap (${d.fit.rmse_base} in²), because most of the rep-to-rep spread isn't about timing. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/expected_cost.md">How it works</a></p>`;
+    <p class="fact-fine">Good as a rating of how hard a pass is and as an average over many passes. It can't call a single rep: on shots it hadn't seen, its error (${d.fit.rmse} sq in) is no better than using his average gap (${d.fit.rmse_base} sq in), because most of the rep-to-rep spread isn't about timing. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/expected_cost.md">How it works</a></p>`;
 
   const worst = [...d.shots].sort((p, q) => (q[5] - q[3]) - (p[5] - p[3])).slice(0, 5);
   $('cost-reps').innerHTML = `
@@ -565,11 +601,11 @@ async function eyesSection() {
     <h3>When he's late, the short side opens</h3>
     <div class="fact">
       <p class="fact-big">${d.sliding_to_short_n} of ${d.sliding_n} <small>slides head for the short-side post</small></p>
-      <p>When his hips are still drifting sideways at the shot (${d.sliding_n} of ${d.n} reps: any drift of 1 ft/s or more, a much looser test than "still sliding", which takes 3 ft/s), he's almost always moving toward the post on the shooter's side. Most of those shots still went back the other way, behind his slide (${d.behind_n} of ${d.sliding_n}).</p>
+      <p>When his hips are still drifting sideways at the shot (${d.sliding_n} of ${d.n} reps: any drift of 1 ft/s or more, a much looser test than "still sliding", which takes 3 ft/s), he's almost always moving toward the post on the shooter's side. Measured from his hips, most of those shots (${d.behind_n} of ${d.sliding_n}) still crossed on the side he was moving away from.</p>
     </div>
     <div class="fact">
       <p class="fact-big">${pct(lk, ln)}% <small>short side when he's late</small><br>${pct(sk, sn)}% <small>when he's set</small></p>
-      <p>Shooters didn't beat his late reps by going back against the slide. They went short side, to the net he hadn't covered yet: ${lk} of ${ln} late reps against ${sk} of ${sn} set reps (p = ${d.p_short.toFixed(2)}).</p>
+      <p>Being late didn't send more shots back against the slide. Measured from the middle of the net, late reps went to the short side more often, to the net he hadn't covered yet: ${lk} of ${ln} late reps against ${sk} of ${sn} set reps (p = ${d.p_short.toFixed(2)}).</p>
     </div>
     <p class="fact-fine">Read this one as a lean, not a rule. Counting only shots on net it's ${d.short_late_on_net[0]} of ${d.short_late_on_net[1]} against ${d.short_set_on_net[0]} of ${d.short_set_on_net[1]} (p = ${d.p_short_on_net.toFixed(2)}). On late reps his hips are also further off the puck line, which opens the short side by itself, and once that's allowed for the difference isn't clear (p = ${d.p_short_adjusted.toFixed(2)}). These are practice shooters, who may not be reading him at all. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/eyes_and_slide.md">How it was measured</a></p>`;
   $('eyes').hidden = false;
@@ -591,7 +627,7 @@ async function practiceSection() {
   $('practice-facts').innerHTML = `
     <div class="fact">
       <p class="fact-big">Nothing got worse</p>
-      <p>Holding pass width fixed, over a 40-shot block he was set in time ${Math.round(w.set[0])} points more often and gave away ${in2(-w.gap[0])} less net. His readiness score and the time it took him to get set didn't move clearly. The one measure that moved the way tired legs would is his push, about ${Math.abs(w.push[0]).toFixed(1)} ft/s softer, yet he got set sooner, not later. None of the five clears the bar once you allow for checking five at once (adjusted p ${best.toFixed(2)} or more).</p>
+      <p>Holding pass width fixed, over a 40-shot block he was set in time ${Math.round(w.set[0])} percentage points more often and gave away ${in2(-w.gap[0])} less net. His readiness score and the time it took him to get set didn't move clearly. The one measure that moved the way tired legs would is his push, about ${Math.abs(w.push[0]).toFixed(1)} ft/s softer, yet he got set sooner, not later. None of the five clears the bar once you allow for checking five at once (adjusted p ${best.toFixed(2)} or more).</p>
     </div>
     <div class="fact">
       <p class="fact-big">${Math.round(-w.readiness[5])} points <small>most his readiness could have dropped</small></p>

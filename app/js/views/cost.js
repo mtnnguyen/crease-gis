@@ -36,7 +36,7 @@ export function createCostChart(svg, data) {
   el('text', { x: (M.l + W - M.r) / 2, y: H - 6, class: 'xr-label', 'text-anchor': 'middle' }, g)
     .textContent = 'How far across the pass travels (ft)';
   el('text', { x: 14, y: (M.t + H - M.b) / 2, class: 'xr-label', 'text-anchor': 'middle', transform: `rotate(-90 14 ${(M.t + H - M.b) / 2})` }, g)
-    .textContent = 'Net given away (in²)';
+    .textContent = 'Net given away (sq in)';
 
   // what he gives away even when set, then what not being set adds on top
   const base = data.gap_set[0];
