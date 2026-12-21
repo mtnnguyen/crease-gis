@@ -27,7 +27,7 @@ const PAD_RISE = 0.5;         // thigh rise above the knee
 const PAD_BELOW_ANKLE = 0.45; // pad runs past the ankle to cover the skate toe
 
 // The tracked ankles and knees often sit at or under the ice (ankles have a
-// median height of 2.4 in over the practice, and a tenth of frames are below
+// median height of 2.4 in over the practice, and a fifth of frames are below
 // zero), but in skates the ankle joint is about 5 in off the ice and a knee
 // down in the butterfly still has the knee stack under it. The gear is hung
 // from joints held at these heights, then each pad and skate is lifted if any
@@ -233,11 +233,17 @@ export function createGoalie(scene, { ghost = false } = {}) {
   group.add(head);
 
   // ---- stick: shaft, paddle and blade (unit pieces placed every frame)
+  const stick = [];
   const shaft = add(group, new THREE.BoxGeometry(1, 1, 1), C.stick);
   const paddle = add(group, new THREE.BoxGeometry(1, 1, 1), C.stick);
   const blade = add(group, new THREE.BoxGeometry(1, 1, 1), C.stick);
   const bladeTape = add(group, new THREE.BoxGeometry(1, 1, 1), C.tape);
   const knob = add(group, new THREE.BoxGeometry(1, 1, 1), C.tape);
+  stick.push(shaft, paddle, blade, bladeTape, knob);
+  stick.forEach((m) => { m.name = 'stick'; });
+  skates.forEach((m) => { m.name = 'skate'; });
+  shoulderCaps.forEach((m) => { m.name = 'shoulder'; });
+  pants.name = 'pants';
 
   // ---- soft contact shadow on the ice
   let shadow = null;
