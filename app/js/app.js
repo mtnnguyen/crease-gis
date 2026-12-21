@@ -626,14 +626,14 @@ async function benchSection() {
   const [wk, wn] = d.set_wide;
   const [sk, sn] = d.set_short;
   const link = (href, text) => `<a href="${href}">${text}</a>`;
-  const a3z25 = link('https://allthreezones.substack.com/p/the-other-55', 'All Three Zones, 2025 playoffs');
+  const a3z25 = link('https://allthreezones.substack.com/p/the-other-55', '2025 playoffs (All Three Zones)');
   const lukan = link('https://www.nhl.com/kraken/news/analytics-with-alison-dangerous-passes-327627898', 'the Passing Project');
   const noGoalie = link('https://www.nhl.com/kraken/news/seattle-kraken-analytics-with-alison-expected-goal-models-328756620', 'has no goalie position');
   $('bench-nhl').innerHTML = `
     <h3>His drill is an NHL danger pass</h3>
     <div class="fact">
-      <p class="fact-big">${nhl.nhl_behind_net_sh_2025}% <small>NHL shooting after a pass from behind the net</small><br>${nhl.nhl_forecheck_sh_2025}% <small>all shots off the forecheck</small></p>
-      <p>Every pass in this drill comes from the corner, below or just above the goal line, to a shooter on the same side. NHL trackers rate that pass among the most dangerous (${a3z25}, 5v5). In older tracking from ${lukan} it was ${nhl.nhl_behind_net_sh_2016}%, behind only cross-slot passes, and shots with no pass and no rebound went in ${nhl.nhl_no_pass_sh}% of the time. The samples differ, but all of them put it well above a shot with no pass. <span class="tag">Context</span></p>
+      <p class="fact-big">${Math.min(nhl.nhl_behind_net_sh_2016, nhl.nhl_behind_net_sh_2025).toFixed(1)} to ${Math.max(nhl.nhl_behind_net_sh_2016, nhl.nhl_behind_net_sh_2025)}% <small>NHL shooting after a pass from behind the net, in two samples</small><br>${nhl.nhl_no_pass_sh}% <small>with no pass and no rebound</small></p>
+      <p>Every pass in this drill comes from the corner, below or just above the goal line, to a shooter on the same side. NHL trackers rate that pass among the most dangerous: in the ${a3z25} it went in ${nhl.nhl_behind_net_sh_2025}% of the time at 5v5, against ${nhl.nhl_forecheck_sh_2025}% for all shots off the forecheck. In older tracking from ${lukan} it was ${nhl.nhl_behind_net_sh_2016}%, behind only cross-slot passes, and shots with no pass and no rebound went in ${nhl.nhl_no_pass_sh}% of the time. The samples differ, but all of them put it well above a shot with no pass. <span class="tag">Context</span></p>
     </div>
     <div class="fact">
       <p class="fact-big">${pct(wk, wn)}% <small>set on passes ${d.wide_ft} ft or more across</small><br>${pct(sk, sn)}% <small>on shorter ones</small></p>
