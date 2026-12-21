@@ -129,7 +129,7 @@ function takeaways() {
     const unit = key === 'gap' ? ' sq in' : '%';
     const max = Math.max(setV, lateV) * 1.1 || 1;
     cards.push(`<article class="takeaway">
-      ${tile(`${Math.round(lateV)}${key === 'gap' ? '' : '<small>%</small>'}`, key === 'gap' ? `sq in of net given away late, ${Math.round(setV)} when set` : `of the net open when late, ${Math.round(setV)}% when set`)}
+      ${tile(`${Math.round(lateV)}${key === 'gap' ? '' : '<small>%</small>'}`, key === 'gap' ? `sq in given away still sliding, ${Math.round(setV)} when set` : `of the net open still sliding, ${Math.round(setV)}% when set`)}
       <div class="takeaway-body">
       <h2>${lateV > setV ? 'Being late costs him net' : 'Being late did not cost him net'}</h2>
       <p>${key === 'gap'
@@ -735,7 +735,7 @@ function ownThisShot(id) {
     call.textContent = 'Late, but no more net';
     call.dataset.tone = 'off';
   } else {
-    call.textContent = `+${Math.round(diff)} in² vs shot ${bn}`;
+    call.textContent = `+${Math.round(diff)} sq in vs shot ${bn}`;
     call.dataset.tone = diff > 120 ? 'late' : 'off';
   }
   const w = Math.abs(dW) < 0.5 ? 'about as wide' : `${Math.abs(dW).toFixed(1)} ft ${dW > 0 ? 'narrower' : 'wider'}`;
@@ -833,7 +833,8 @@ async function ownSection() {
         <span class="cl-detail">${lineText(r[OWN.line][0])} the line vs ${lineText(r[OWN.line][1])}</span>
         <span class="cl-num">${in2(r[OWN.gap][0])} <small>vs ${in2(r[OWN.gap][1])}</small></span>
       </button></li>`).join('')}
-    </ol>`;
+    </ol>
+    <p class="fact-fine">Net given away is measured against his ideal spot, so below zero means he covered more than that spot would have.</p>`;
   $('own-reps').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-id]');
     if (!b) return;
@@ -901,8 +902,8 @@ async function shotsNeededSection() {
       <p>For a goalie who loses wide passes as much as he does. With 73 shots the chance of finding it was ${N.wide_found_same.share_now}%, and it was found. For a goalie half as affected it takes about ${N.wide_found_half.him}, ${practices(N.wide_found_half.him)}. Refitted after every shot in the order they were taken, the model had found it by the ${nth(since)} shot, and from the ${nth(since + 5)} on its estimate stayed between ${Math.min(...after).toFixed(2)} and ${Math.max(...after).toFixed(2)} per foot.</p>
     </div>
     <div class="fact">
-      <p class="fact-big">${N.late_cost_pm30.him} shots <small>to know what being late costs within 30 in²</small></p>
-      <p>Only about one rep in three is late, so this one settles slowest. From this practice it's ${Math.round(d.observed.late_cost)} in², give or take ${Math.round(N.late_cost_pm30.now)}. Net given away per shot settles fastest: within 30 in² after ${N.gap_pm30.him} shots, and ${N.tell_gap_60.any} shots each tell two goalies half a blocker face apart.</p>
+      <p class="fact-big">${N.late_cost_pm30.him} shots <small>to know what being late costs within 30 sq in</small></p>
+      <p>Only about one rep in three is late, so this one settles slowest. From this practice it's ${Math.round(d.observed.late_cost)} sq in, give or take ${Math.round(N.late_cost_pm30.now)}. Net given away per shot settles fastest: within 30 sq in after ${N.gap_pm30.him} shots, and ${N.tell_gap_60.any} shots each tell two goalies half a blocker face apart.</p>
     </div>
     <p class="fact-fine">Ranges come from redrawing his shots 2,000 times at each count; the model line from refitting it on simulated shots. Both treat shots as independent reps of the same drill. The model was still getting better when the shots ran out. Fitted on ${learn[0][0]} shots and tested on the rest, it already beats his plain set rate on ${Math.round(100 * learn[0][2])}% of splits, and its edge on held-out shots keeps growing slowly up to ${learn[learn.length - 1][0]} shots. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/shots_needed.md">How it works</a></p>`;
 }
