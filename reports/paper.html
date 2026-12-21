@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Late to the Party: Shot Difficulty</title>
+<style>
+  /* Archivo ships with the reports (reports/fonts, SIL Open Font License) so the PDF renders the same offline. */
+  @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%;
+    src: url(fonts/archivo-latin.woff2) format('woff2-variations'); }
+  @page { size: Letter; margin: 0.55in 0.6in 0.6in; }
+  :root { --ink: #16202e; --muted: #5a6575; --red: #c8102e; --rule: #d5dae1; --tint: #f3f5f8; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0 auto; max-width: 7.3in; color: var(--ink);
+         font: 400 9.6pt/1.42 'Archivo', 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 7pt; margin-bottom: 9pt; }
+  h1 { font: 800 22pt/1.05 'Archivo'; font-stretch: 78%; margin: 0; }
+  h1 span { color: var(--red); }
+  .sub { font-size: 11pt; margin: 3pt 0 5pt; }
+  .meta { font-size: 8.4pt; color: var(--muted); }
+  .meta a { color: var(--muted); }
+  h2 { font: 700 12pt/1.2 'Archivo'; font-stretch: 85%; margin: 12pt 0 3pt; break-after: avoid; }
+  h3 { font: 700 9.8pt/1.25 'Archivo'; margin: 8pt 0 2pt; break-after: avoid; }
+  p { margin: 0 0 5pt; }
+  ul, ol { margin: 0 0 5pt; padding-left: 15pt; }
+  li { margin-bottom: 2.5pt; }
+  a { color: inherit; }
+  .summary { background: var(--tint); border-left: 3px solid var(--red); padding: 7pt 9pt; margin-bottom: 4pt; }
+  .summary p:last-child { margin-bottom: 0; }
+  figure { margin: 7pt 0 8pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figcaption { font-size: 8.2pt; color: var(--muted); margin-top: 3pt; line-height: 1.35; }
+  figcaption b { color: var(--ink); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.6pt; margin: 4pt 0 7pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 2.2pt 5pt 2.2pt 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 700; border-bottom: 1px solid var(--ink); }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .refs { font-size: 8.2pt; }
+  .refs li { margin-bottom: 1.5pt; }
+  .page-break { break-before: page; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>Late to the Party:</span> Shot Difficulty</h1>
+  <p class="sub">How much harder a pass makes the shot, measured from the goalie's tracked body</p>
+  <p class="meta">Martin Nguyen &middot; Stathletes Big Data Cup 2027 &middot; Research area: Shot Difficulty &middot;
+    Live site: <a href="https://crease-gis.vercel.app">crease-gis.vercel.app</a> &middot;
+    Code: <a href="https://github.com/mtnnguyen/crease-gis">github.com/mtnnguyen/crease-gis</a></p>
+</header>
+
+<div class="summary">
+<p><b>Summary.</b> Every shot in the goalie data comes off the same play: a pass from the corner out to a shooter in the slot. For each of 73 reps I measure whether the goalie was set before the release, and how much net the shooter could see compared with the same goalie, in the same stance, on his ideal spot. On passes under 15 ft across he is set 82% of the time; on wider passes, 46%. When he isn't set he gives away 113 sq in of net, about a whole blocker, against 17 when he is. Put together, a 20 ft pass is expected to cost him 49 sq in of net through late setups and a 5 ft pass 13. That is shot difficulty the shooter didn't create; the pass did.</p>
+<p>His read isn't the problem: his head is on the shooter about half a second before the puck gets there. Against his own reps on nearly the same pass, his late reps don't start the push later or push softer. They stop further past the line, which opens the short side. The coaching answer is two drills scored on the stop, not on the push.</p>
+</div>
+
+<h2>1. The question</h2>
+<p>Shot difficulty is usually rated from the shooter's side: distance, angle, shot type, and whether there was a pass before it. Public NHL tracking already says the pass from behind the net is dangerous. Hand-tracked shots after one were scored on 15.0% of the time in the 2025 playoffs, against 8.6% for all shots off the forecheck (Sznajder, 2025), and 6.73% in the older Passing Project data against 4.1% for shots with no pass (Lukan, 2021; Sznajder, 2021). None of that data can see the goalie, so it can't say why.</p>
+<p>The Big Data Cup goalie data can. So the question here is a shot difficulty question asked from the goalie's side of the puck: <b>how much harder does the pass make the shot, through what it does to the goalie before the puck is released?</b> The answer is given in square inches of net the shooter can see that the goalie would have covered if he had been set on his spot.</p>
+
+<h2>2. Data</h2>
+<p>SPL Open Data, goalie set: one goalie (P0001), one practice on 6 August 2026, 81 clips, his 19 body joints and the puck at 60 frames a second. The files in the repository match SPL's byte for byte, and no outside data goes into any model. 73 clips have a clean release and are used; the other 8 don't have a clean release and are left out.</p>
+<p>The drill is the same on every rep. On 65 of 73 reps the pass starts below the goal line, and on the rest within a few feet above it; it goes out to a shooter on the same side, who shoots. No pass crosses the middle of the ice (0 of 73). There are no screens, no rebounds and no back-door option, and no goals or saves are recorded. Shots 1 to 41 came to his glove side and 42 to 81 to his blocker side, so side and time in the practice are the same thing.</p>
+
+<h2>3. Approach</h2>
+<h3>Set in time</h3>
+<p>He is set when his hips are moving under 3 ft/s and are within 1 degree of the line from the puck to the centre of the net, and stay that way until the release. One degree is about 4 in at his hips for a typical shot in this drill. The margin is the time between getting set and the release. He was set on 50 of 73 reps. Of the 23 he wasn't, 9 were still sliding at the release and 14 had stopped but off the line.</p>
+<h3>How much net the shooter sees</h3>
+<p>His body is built from the 19 tracked joints, padded out to regulation gear sizes (pads about 11 in wide, a blocker face of 8 by 15 in), and its shadow is cast from the puck onto the 6 by 4 ft net mouth. What's left is the net the shooter can see. This is a viewshed, the same calculation a GIS uses to find what can be seen from a point on a map. Iaboni et al. (2025) proposed net visibility from NHL tracking and video for one game; here it is worked out for every rep from the goalie's 3D pose.</p>
+<h3>Net given away</h3>
+<p>For each rep, his exact pose at the release is moved onto the angle line at his own usual depth for that look, and the shadow is cast again (Figure 1). The difference is the net he gave away, split into angle and depth. Because it's his own body and stance, the number measures where he was, not how big he is or how hard the angle was.</p>
+
+<figure>
+  <img src="figures/ghost_comparison.png" alt="Three shooter's-eye views of the net at the release, his body against the same body moved to his ideal spot">
+  <figcaption><b>Figure 1.</b> The shooter's view at the release on three reps. Dark grey is his body, the dashed outline is the same body and stance on his ideal spot, and red is net he left open that the ideal spot covers. Left: still moving when the shot came (490 sq in given away). Middle: stopped, but past the line (366 sq in). Right: set on the line in time (17 sq in).</figcaption>
+</figure>
+
+<h3>Expected ready and expected cost per pass</h3>
+<p>A small Bayesian logistic regression gives his chance of being set for a pass of a given width, with each shot's value fitted on the other 72 shots. The expected cost of a pass joins that chance to the net he gives away: <i>expected gap = p &times; (average gap when set) + (1 &minus; p) &times; (average gap when not set)</i>. The part that comes from not being set, (1 &minus; p) times the difference between the two averages, is the late cost of the pass. Intervals come from 2,000 bootstrap resamples of shots, refitting both parts each time.</p>
+<h3>Why he was late</h3>
+<p>Three checks look for the cause. Head direction (ear midpoint to nose) says when his eyes reached the shooter. Two clocks say whether he had time: the time the pass gave him, and the time he needs to read, push and stop on his spot at his own best and usual pace in this practice. And each rep is set against the five reps where the shooters gave him nearly the same look (same side, nearest in shot spot, pass width and time from pass to shot, matched on the puck alone), so his late reps can be compared with his usual on the same pass.</p>
+
+<h2>4. Findings</h2>
+<h3>A wide pass makes the shot harder</h3>
+<p>On passes 15 ft or more across he is set at the release on 13 of 28 reps (46%), against 37 of 45 (82%) on shorter ones (p = 0.003). Before the shooter even catches it the split is 29% against 71%. Each extra foot of pass width multiplies his odds of being set by 0.88 (90% interval 0.81 to 0.95), so his expected chance falls from about 87% on a 5 ft pass to about 50% on a 20 ft one (Figure 2, left). The 15 ft cut-off isn't doing the work: the effect holds for any cut-off from 12 to 18 ft.</p>
+<p>Pass width and shot location go together in this drill: 21 of the 28 long passes end in the inner slot, against 3 of the 45 shorter ones. With shot distance held fixed the timing effect gets smaller (0.011 s less margin per foot, p = 0.06), so the honest reading is "passes across into the inner slot". For a coach that is the same play to drill.</p>
+
+<div class="pair">
+  <figure>
+    <img src="figures/expected_ready.png" alt="Chance he is set before the shot against pass width">
+  </figure>
+  <figure>
+    <img src="figures/expected_cost.png" alt="Expected net given away against pass width">
+  </figure>
+</div>
+<figure style="margin-top:-6pt">
+  <figcaption><b>Figure 2.</b> Left: his chance of being set before the shot against how far across the pass travels, with every rep as a dot (set at top, not set at bottom). Right: the net a pass that wide is expected to cost him, split into what he gives away even when set (grey) and what being late adds (red), with the actual average for each third of passes.</figcaption>
+</figure>
+
+<h3>What a late setup costs</h3>
+<table>
+  <tr><th>Net given away, against his ideal spot</th><th class="n">sq in</th><th class="n">90% interval</th></tr>
+  <tr><td>Average rep when set in time</td><td class="n">17</td><td class="n">&minus;4 to 37</td></tr>
+  <tr><td>Average rep when not set in time</td><td class="n">113</td><td class="n">63 to 168</td></tr>
+  <tr><td>Cost of not being set</td><td class="n">96</td><td class="n">43 to 156</td></tr>
+  <tr><td>Late cost of a 5 ft pass</td><td class="n">13</td><td class="n">4 to 25</td></tr>
+  <tr><td>Late cost of a 20 ft pass</td><td class="n">49</td><td class="n">20 to 84</td></tr>
+  <tr><td>Late cost of the average pass in this practice (of 47 given away per shot)</td><td class="n">30</td><td class="n">13 to 50</td></tr>
+</table>
+<p>A blocker face is 120 sq in, so being late costs him most of a blocker, and a 20 ft pass costs him nearly four times what a 5 ft pass does. The averages for the shortest, middle and widest thirds of passes (36, 37 and 69 sq in) sit close to what the model expects (32, 46 and 63). Turned into scoring chances by simulating shots spread the way this drill's shooters actually shot, being still sliding at the release costs 1.5 more scoring chances in every 100 shots (95% interval 0.4 to 2.6), and 4.5 if shooters aim at the biggest hole.</p>
+
+<h3>It isn't the read, and usually it isn't the time</h3>
+<ul>
+  <li><b>His eyes are early.</b> His head is on the shooter a median 0.48 s into the pass; the puck reaches the shooter at 1.03 s. He finds the shooter first on 72 of 73 reps, and whether his head moved before his feet doesn't predict being set (p = 0.74).</li>
+  <li><b>He reads long and short passes equally fast</b>, about 0.33 s from the pass to his hips moving. The time goes in the push, which runs at a median 63% of his own best.</li>
+  <li><b>He had time on almost every rep.</b> No pass was out of reach of his best push, and 70 of 73 were in reach at his usual pace. The 9 reps where he was still sliding had a median 0.06 s to spare. The 14 where he stopped off the line had 0.69 s. Those 14 are about where he stopped, not when.</li>
+</ul>
+
+<h3>The stop, not the start</h3>
+<p>When he misses the line, he slides past it. On average his hips stop 1.8 in past the line toward the far post, and 14 of the 17 reps more than 1 degree off went past it on that side. On those 14 reps the short side opened by 296 sq in while he covered 140 more on the far side, a net loss of 156 sq in, about 1.3 blocker faces.</p>
+<p>The same-pass comparison points the same way. On all 23 reps where he wasn't set in time, at least one of the five most similar passes in the practice was one he beat, so the bar is a rep he has already made in the same drill. Late reps gave away a median 40 sq in more than his usual on the same look. Measured against that usual, the reps that cost him net are the ones where he stopped further past the puck line (Spearman 0.62, Holm-adjusted p = 0.001). Starting the push later, pushing softer, finding the shooter later and starting further from his spot show no clear link. There is a catch for coaching: on his hardest pushes he stops about 2 in further past the line than on his softest (95% interval 0.6 to 3.5 in), so simply pushing harder trades one problem for another.</p>
+<p>The clearest example is shot 22, the hardest save of the session: an 18 ft pass, and he stops 9.5 in past the line, giving the shooter 366 sq in of extra net, about three blocker faces. Shot 9 is nearly the same pass with the same push start, and he stops 3 in past and is set in time. On the site the two can be played side by side from the moment of the pass (Figure 3).</p>
+
+<figure>
+  <img src="../app/screenshots/desktop.jpg" alt="The coach site: shot map, 3D replay from behind the shooter, and the panels for one shot">
+  <figcaption><b>Figure 3.</b> The site a coach uses. Left: every rep on the ice, coloured by whether he was ready, with the practice numbers above. Middle: the 3D replay of the tracked goalie (here from behind the shooter). Right: for the chosen rep, whether he was set, how much net the shooter could see against his ideal spot, and, further down, his best and his usual on the most similar passes.</figcaption>
+</figure>
+
+<h3>Two smaller notes</h3>
+<p>He plays about 10 in deeper on his blocker side for the same look, worth about 67 sq in per shot. Many goalies play deeper on plays from below the goal line to guard the pass across, so this is a question for him and his coach, not a mistake, and side can't be separated from time in this practice. He is also patient: both knees were down at the release on only 4 of 73 reps, and he usually drops about 0.12 s after the release. Nothing got worse over the practice once side and pass width are held fixed.</p>
+
+<h2>5. How far to trust it</h2>
+<ul>
+  <li><b>Late half of the practice.</b> Each finding was retested on the later half of each side's block, with the tests fixed before looking. All point the same way in both halves. The long-pass effect (43% against 91% set, p = 0.004), the over-slide and the blocker-side depth hold on the late shots alone, and the expected ready model fitted on the early shots ranks the late ones with AUC 0.83.</li>
+  <li><b>Thresholds.</b> "Set" is a judgment call, so it was varied: the long-pass effect holds from 2.5 to 3.5 ft/s and from 0.75 to 1.5 degrees (29 to 44 points). The over-slide doesn't use those thresholds.</li>
+  <li><b>Gear sizes.</b> With every pad and glove 20% bigger or smaller the square inches move by about a quarter, but the ranking of reps holds (Spearman 0.99).</li>
+  <li><b>Single reps.</b> The expected cost rates passes, not reps. On held-out shots it predicts a single rep's gap no better than his plain average (error 119.9 against 120.0 sq in), because most of the rep-to-rep spread comes from which way he was off and how much net that angle opens.</li>
+  <li><b>Sample size.</b> From 73 shots his set rate is 68%, with a range of 59 to 77%. A model like this one finds the wide-pass effect about 8 times in 10 at this size; 90 shots would make it 9 in 10. The cost of being late is the loosest number (96 sq in, range 42 to 154) and would take about 250 shots to pin within 30 sq in. Four or five practices of this drill would cover everything in this entry.</li>
+</ul>
+
+<h2>6. What a coach or GM can do with it</h2>
+<ol>
+  <li><b>Corner-to-slot push, scored on the stop.</b> Passer below the goal line, shooter between the dots. A rep counts only if he is stopped on the line before the shooter catches the pass, not past it. The target is 7 of 10, against 29% set before the catch on long passes in this practice.</li>
+  <li><b>Angle-line work with a hard stop.</b> A tape line from a shooter's spot in the inner slot to the centre of the net. He pushes from the post and stops with his belly button on the line, within 1 degree (about 4 in at the hips), with no misses on the far-post side. Raise the push to game speed only once the stop holds.</li>
+  <li><b>Video he can act on.</b> Show him shot 22 beside shot 9: same pass, same push start, different stop. The site lists, for every rep, the most similar rep he beat, so each clip comes with a standard he has already met.</li>
+  <li><b>Ask about depth.</b> If playing deeper on the blocker side is a choice, keep it; if it isn't, it is worth about half a blocker per shot.</li>
+  <li><b>Rate passes, not just shots.</b> For a team with goalie tracking, the expected cost per pass gives a shot difficulty number for the play before the shot: it can rate the passes a defence allows by what they cost the goalie, and give a goalie coach a baseline to measure progress against. Rating a goalie on set rate takes about one practice of this drill; comparing two goalies 15 points apart takes about two each.</li>
+</ol>
+
+<h2>7. Limits</h2>
+<p>One goalie, one practice, one drill, and no goals or saves, so cost is measured in open net and reaction time. It's a clean practice rep with no screens, rebounds or back-door pass, so it says how he handles one pass and one shot, not how he plays a game; a goalie who slides a little further in games to cover the back door would look worse here than he is. Glove-side shots were the first half of the practice. Glove side itself is inferred (his left wrist sits higher at the release on 90% of reps). Gear sizes are assumed. Puck and goalie come from separate tracking systems, so anything that rests on an inch of alignment is flagged; the over-slide survives removing the glove-side offset. In the 3D replay the goalie's joints and the puck are measured, while the gear, his stick and the shooter are drawn to fit them.</p>
+
+<h2>References</h2>
+<ul class="refs">
+  <li>Iaboni, E., Negulescu, S., Pitassi, M., Nazemi, A., Bright, J., Chomko, V., Clausi, D. A., Dickinson, S., &amp; Brecht, T. (2025). Position paper: New views of shots, towards measures of net visibility and reachability. <i>LINHAC 2025</i>, 43&ndash;55. https://doi.org/10.3384/ecp214004</li>
+  <li>Lukan, A. (2021). Analytics with Alison: Dangerous passes. NHL.com, reporting Alan Wells's analysis of Ryan Stimson's Passing Project.</li>
+  <li>Sport Performance Lab (2026). SPL Open Data, hockey/goalie. github.com/Sport-Performance-Lab/SPL-Open-Data (CC BY-NC-SA 4.0).</li>
+  <li>Sznajder, C. (2021). Passing Project revisited. All Three Zones. Sznajder, C. (2025). The other 55%. All Three Zones.</li>
+</ul>
+
+<h2>Appendix: code and data</h2>
+<p>Everything above is reproduced by one command, <code>PYTHONPATH=src python -m creasegis.pipeline</code>, which downloads the SPL files and runs every step in a few minutes. Each method has a short note in <code>reports/methods/</code> with its code, tests and results: <code>positioning.md</code> (net given away), <code>expected_ready.md</code>, <code>expected_cost.md</code>, <code>eyes_and_slide.md</code>, <code>in_time.md</code>, <code>own_best.md</code>, <code>time_split.md</code>, <code>shots_needed.md</code>, <code>goals.md</code>, and <code>data_sources.md</code>, which lists what is measured, what is worked out, and what is only drawn. A one-page scouting report for the coach is in <code>reports/scouting_report.pdf</code>, and every rep can be watched on the live site.</p>
+
+</body>
+</html>
