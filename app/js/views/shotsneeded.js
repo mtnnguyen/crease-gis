@@ -26,7 +26,7 @@ export function createShotsNeededChart(svg, data, onMove) {
   const gapH = 30;
   const panels = [
     { key: 'set', title: 'Set in time (%)', lo: 40, hi: 100, step: 20, kind: 'funnel' },
-    { key: 'late_cost', title: narrow ? 'Extra net when not set (in²)' : 'Extra net given away when he isn\'t set (in²)', lo: -50, hi: 250, step: 100, kind: 'funnel' },
+    { key: 'late_cost', title: narrow ? 'Extra net when not set (sq in)' : 'Extra net given away when he isn\'t set (sq in)', lo: -50, hi: 250, step: 100, kind: 'funnel' },
     { key: 'found', title: narrow ? 'Model finds wide-pass effect' : 'Model finds the wide-pass effect (% of fits)', lo: 0, hi: 100, step: 50, kind: 'found' },
   ];
   const H = M.t + panels.length * (ph + gapH) + M.b;

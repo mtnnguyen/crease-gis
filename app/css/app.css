@@ -1053,7 +1053,7 @@ main.theatre { display: flex; flex-direction: column; gap: 20px; }
 
   .findings-head .rail-label { margin: 0; }
 
-  .findings-tabs { display: flex; gap: 22px; flex: 1; min-width: 0; overflow-x: auto; }
+  .findings-tabs { display: flex; gap: 18px; flex: 1; min-width: 0; overflow-x: auto; }
 
   .findings-tabs button {
     border: 0; background: none; padding: 16px 0 13px; cursor: pointer; white-space: nowrap;
