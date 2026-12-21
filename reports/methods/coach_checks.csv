@@ -1,0 +1,16 @@
+check,measure,value,ci_lo,ci_hi,n
+push vs stop,"inches past the line, softest third of pushes",0.468,-0.580,1.465,25
+push vs stop,"inches past the line, middle third of pushes",2.880,1.663,4.093,25
+push vs stop,"inches past the line, hardest third of pushes",2.122,0.705,3.686,23
+push vs stop,"inches past the line, top two thirds minus softest third",2.049,0.633,3.506,73
+push vs stop,"Spearman, peak hip speed vs inches past the line",0.224,,,73
+short side,"short-side net opened (in²), reps >1 degree past the line",296.286,207.570,386.859,14
+short side,"far-side net closed (in², negative = covered), same reps",-140.071,-208.473,-65.496,14
+short side,"net given away (in²), same reps",156.000,63.214,244.005,14
+short side,"blocker faces (8 x 15 in) of short side opened, same reps",2.469,,,14
+patience,down_at_release,4.000,,,73
+patience,down_at_release_0.4ft,2.000,,,73
+patience,down_at_release_0.6ft,8.000,,,73
+patience,knee_height_release_ft,0.819,,,73
+patience,drop_after_release_s,0.116,,,73
+patience,never_down,0.000,,,73
