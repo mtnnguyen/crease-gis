@@ -21,7 +21,7 @@ One practice (6 Aug 2026), 73 shots with a clean release. This is a practice dri
 
 **What he does well: he is patient.** Both knees were already down at the release on only 4 of 73 reps (2 to 8 if the cut-off moves an inch either way). He typically drops about 0.12 s after the puck leaves the stick, so he isn't guessing and going down early.
 
-The drills, example shots and every test are in [reports/coach_findings.md](reports/coach_findings.md). The one-page version for a coach is [reports/scouting_report.pdf](reports/scouting_report.pdf).
+The drills, example shots and every test are in [reports/coach_findings.md](reports/coach_findings.md). The one-page version for a coach is [reports/scouting_report.pdf](reports/scouting_report.pdf). The written entry (five pages) is [reports/paper.pdf](reports/paper.pdf), built from [reports/paper.html](reports/paper.html).
 
 ## Methods
 
@@ -98,6 +98,7 @@ Deploy on Vercel by importing the repo at [vercel.com/new](https://vercel.com/ne
 | `app/` | Coach web app (`js/app.js` entry, `js/core/` data and metrics, `js/views/` map, replay and net view) |
 | `docs/architecture.md` | How the layers fit together, from raw data to the app |
 | `docs/presentation.md` | Three-minute talk, demo path and likely judge questions |
+| `reports/paper.html`, `paper.pdf` | The written entry; print the HTML to PDF on Letter paper to rebuild it |
 
 ## Limits
 
