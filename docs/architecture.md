@@ -13,7 +13,8 @@ src/creasegis/             Python pipeline, run in order by pipeline.py
   ingest      fetch_data, load, events, warehouse
   analysis    quality, tracks, viewshed, positioning, beat_the_pass,
               reachability, hotspots, readiness, fatigue, time_budget, robustness,
-              expected_ready, expected_cost, time_split, eyes_and_slide, practice_trend, goals
+              expected_ready, expected_cost, time_split, eyes_and_slide, practice_trend, goals,
+              benchmarks
   reporting   coach_report, coach_figures, viewshed_plots, reachability_report,
               scouting_report
   export      export_app
@@ -23,7 +24,7 @@ src/creasegis/             Python pipeline, run in order by pipeline.py
         +--> data/crease.duckdb  (local) tables plus the views in sql/
         |
         v
-app/data/                  JSON the web app reads, written by export_app (expected_ready.json and expected_cost.json by the two model steps, eyes_and_slide.json by that step, practice.json by practice_trend)
+app/data/                  JSON the web app reads, written by export_app (expected_ready.json and expected_cost.json by the two model steps, eyes_and_slide.json by that step, practice.json by practice_trend, benchmarks.json by benchmarks)
         |
         v
 app/                       static web app, no build step
@@ -36,7 +37,7 @@ app/                       static web app, no build step
 | Layer | Modules | Writes |
 |---|---|---|
 | Ingest | `fetch_data`, `load`, `events`, `warehouse` | `data/raw/`, DuckDB tables |
-| Analysis | `quality`, `tracks` (cleaned goalie paths), `viewshed`, `positioning`, `beat_the_pass`, `reachability`, `hotspots`, `readiness`, `fatigue`, `time_budget`, `robustness`, `expected_ready` and `expected_cost` (models), `time_split`, `eyes_and_slide`, `practice_trend`, `goals` | `data/derived/*.csv`, `reports/methods/*.csv` |
+| Analysis | `quality`, `tracks` (cleaned goalie paths), `viewshed`, `positioning`, `beat_the_pass`, `reachability`, `hotspots`, `readiness`, `fatigue`, `time_budget`, `robustness`, `expected_ready` and `expected_cost` (models), `time_split`, `eyes_and_slide`, `practice_trend`, `goals`, `benchmarks` (his numbers next to published ones) | `data/derived/*.csv`, `reports/methods/*.csv` |
 | Reporting | `coach_report`, `coach_figures`, `viewshed_plots`, `reachability_report`, `scouting_report` | `data/derived/shot_report.csv`, `reports/` |
 | Export | `export_app` | `app/data/` |
 
