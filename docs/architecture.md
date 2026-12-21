@@ -13,7 +13,8 @@ src/creasegis/             Python pipeline, run in order by pipeline.py
   ingest      fetch_data, load, events, warehouse
   analysis    quality, tracks, viewshed, positioning, beat_the_pass,
               reachability, hotspots, readiness, fatigue, time_budget, robustness,
-              expected_ready, expected_cost, time_split, eyes_and_slide, practice_trend, goals
+              expected_ready, expected_cost, shots_needed, time_split, eyes_and_slide, practice_trend, own_best, goals,
+              benchmarks
   reporting   coach_report, coach_figures, viewshed_plots, reachability_report,
               scouting_report
   export      export_app
@@ -23,7 +24,7 @@ src/creasegis/             Python pipeline, run in order by pipeline.py
         +--> data/crease.duckdb  (local) tables plus the views in sql/
         |
         v
-app/data/                  JSON the web app reads, written by export_app (expected_ready.json and expected_cost.json by the two model steps, eyes_and_slide.json by that step, practice.json by practice_trend)
+app/data/                  JSON the web app reads, written by export_app (expected_ready.json and expected_cost.json by the two model steps, eyes_and_slide.json by that step, practice.json by practice_trend, own_best.json by own_best, shots_needed.json by shots_needed, benchmarks.json by benchmarks)
         |
         v
 app/                       static web app, no build step
@@ -36,7 +37,7 @@ app/                       static web app, no build step
 | Layer | Modules | Writes |
 |---|---|---|
 | Ingest | `fetch_data`, `load`, `events`, `warehouse` | `data/raw/`, DuckDB tables |
-| Analysis | `quality`, `tracks` (cleaned goalie paths), `viewshed`, `positioning`, `beat_the_pass`, `reachability`, `hotspots`, `readiness`, `fatigue`, `time_budget`, `robustness`, `expected_ready` and `expected_cost` (models), `time_split`, `eyes_and_slide`, `practice_trend`, `goals` | `data/derived/*.csv`, `reports/methods/*.csv` |
+| Analysis | `quality`, `tracks` (cleaned goalie paths), `viewshed`, `positioning`, `beat_the_pass`, `reachability`, `hotspots`, `readiness`, `fatigue`, `time_budget`, `robustness`, `expected_ready` and `expected_cost` (models), `shots_needed`, `time_split`, `eyes_and_slide`, `practice_trend`, `own_best`, `goals`, `benchmarks` (his numbers next to published ones) | `data/derived/*.csv`, `reports/methods/*.csv` |
 | Reporting | `coach_report`, `coach_figures`, `viewshed_plots`, `reachability_report`, `scouting_report` | `data/derived/shot_report.csv`, `reports/` |
 | Export | `export_app` | `app/data/` |
 
@@ -56,7 +57,7 @@ app/                       static web app, no build step
 | `js/core/data.js` | Loading the JSON, metric definitions, formatting, colour scale |
 | `js/views/icemap.js` | Shot map on the rink |
 | `js/views/replay3d.js` | 3D replay (three.js): rink, net, puck, cameras, playback |
-| `js/views/goalie.js` | The goalie in full gear, fitted to the tracked joints and sized like the net-open analysis (also drawn see-through for the ideal-position ghost) |
+| `js/views/goalie.js` | The goalie in full gear, fitted to the tracked joints and sized like the net-open analysis (also drawn see-through for the ideal-position ghost and, in amber, for his best rep on a similar pass) |
 | `js/views/skater.js` | The shooter, animated from the puck's path (he wasn't tracked): skates in, takes the pass, carries at the measured speed, shoots (one-timer, snap or wrist shot, by how long he held the puck) and drifts on |
 | `js/views/shooterview.js` | The net as the shooter saw it |
 | `data/` | Output of `export_app`; regenerate rather than edit by hand |

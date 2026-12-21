@@ -1,0 +1,10 @@
+target,shots_this_goalie,shots_any_goalie,what,half_width_at_73,share_at_73,practices
+set_pm10,60.0,68.0,Set rate to within 10 points either way (90%),8.904,,0.9
+set_pm5,240.0,271.0,Set rate to within 5 points either way (90%),8.904,,3.7
+gap_pm30,45.0,,"Net given away per shot to within a quarter blocker face, 30 in² (90%)",22.047,,0.6
+late_cost_pm30,250.0,,Cost of being late to within 30 in² (90%),55.907,,3.4
+late_cost_found,80.0,,"Cost of being late clear of zero, 9 times in 10",,0.884,1.1
+wide_found_same,90.0,,"Model finds the wide-pass effect 9 times in 10, goalie as affected as P0001",,0.808,1.2
+wide_found_half,340.0,,"Model finds the wide-pass effect 9 times in 10, goalie half as affected",,0.357,4.7
+tell_set_15,,136.0,"Tell two goalies 15 points apart in set rate (per goalie, 80% power)",,,1.9
+tell_gap_60,,62.0,"Tell two goalies half a blocker face (60 in²) apart in net per shot (per goalie, 80% power)",,,0.8

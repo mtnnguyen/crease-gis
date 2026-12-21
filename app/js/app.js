@@ -1,12 +1,13 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadPractice, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadBench, loadOwnBest, loadPractice, loadShots, loadShotsNeeded, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
-import { safeArea, showMap, showShot, theatre, wireLayout } from './layout.js';
+import { openFindings, safeArea, showMap, showShot, theatre, wireLayout } from './layout.js';
 import { createCostChart } from './views/cost.js';
 import { createExpectedChart } from './views/expected.js';
 import { createInTimeChart } from './views/intime.js';
 import { createPracticeChart } from './views/practice.js';
+import { createShotsNeededChart } from './views/shotsneeded.js';
 import { createIceMap } from './views/icemap.js';
 import { renderShooterView } from './views/shooterview.js';
 
@@ -23,6 +24,8 @@ let costShots = null;
 let itChart = null;
 let itShots = null;
 let replay = null;
+let own = null;            // his best on a similar pass: summary and rows by shot id
+let compareOn = false;     // draw that rep in the replay
 let pendingTrack = null;
 let colour = () => '#c9d1da';
 
@@ -43,7 +46,8 @@ function blockers(in2) {
 
 const pct = (k, n) => (n ? Math.round((k / n) * 100) : 0);
 
-// How each rep ended: set and on the line, set but off the line, or still moving.
+// How each rep ended: set and on the line, stopped but off the line, or still moving.
+// "Set" always means stopped and on the angle line, so the middle case is never called set.
 function outcome(s) {
   if (s.not_set) return s.not_set === 'set' ? 'set' : s.not_set === 'off angle' ? 'off' : 'late';
   if (Number.isFinite(s.btp)) return s.btp > 0 ? 'set' : 'late';
@@ -51,7 +55,7 @@ function outcome(s) {
 }
 const OUTCOME = {
   set: ['Set in time, on the angle', 'var(--good)'],
-  off: ['Set in time, but off the angle', 'var(--warn)'],
+  off: ['Stopped in time, but off the angle', 'var(--warn)'],
   late: ['Still sliding when the shot came', 'var(--bad)'],
 };
 
@@ -125,7 +129,7 @@ function takeaways() {
     const unit = key === 'gap' ? ' sq in' : '%';
     const max = Math.max(setV, lateV) * 1.1 || 1;
     cards.push(`<article class="takeaway">
-      ${tile(`${Math.round(lateV)}${key === 'gap' ? '' : '<small>%</small>'}`, key === 'gap' ? `sq in of net given away late, ${Math.round(setV)} when set` : `of the net open when late, ${Math.round(setV)}% when set`)}
+      ${tile(`${Math.round(lateV)}${key === 'gap' ? '' : '<small>%</small>'}`, key === 'gap' ? `sq in given away still sliding, ${Math.round(setV)} when set` : `of the net open still sliding, ${Math.round(setV)}% when set`)}
       <div class="takeaway-body">
       <h2>${lateV > setV ? 'Being late costs him net' : 'Being late did not cost him net'}</h2>
       <p>${key === 'gap'
@@ -264,7 +268,7 @@ function verdicts(s) {
     call.textContent = 'Yes';
     $('ready-note').textContent = Number.isFinite(s.btp) ? `Set ${s.btp.toFixed(2)} s before the shot.` : 'Set before the shot.';
   } else if (k === 'off') {
-    call.textContent = 'Set, wrong spot';
+    call.textContent = 'Stopped, wrong spot';
     $('ready-note').textContent = 'He stopped moving in time, but not on the line between the puck and the net.';
   } else if (k === 'late') {
     call.textContent = 'No';
@@ -422,7 +426,7 @@ const shotLabel = (id) => {
   const s = state.shots.find((r) => r.id === id);
   return `Shot ${s ? s.seq : id.split('_').pop()}`;
 };
-const in2 = (v) => `${Math.round(v)} in²`;
+const in2 = (v) => `${Math.round(v)} sq in`;
 
 function costThisShot(id) {
   const box = $('cost-shot');
@@ -437,6 +441,40 @@ function costThisShot(id) {
     <p>${shotLabel(id)}: the pass went ${ft.toFixed(1)} ft across and he was ${set ? 'set in time' : 'not set in time'}. ${in2(late)} of the expected cost comes from the chance he isn't set on a pass that wide. He gave away ${call}.</p>`;
 }
 
+// Open the findings at one section: on the sheet on a wide screen, in the page otherwise.
+function showFinding(id) {
+  const sec = $(id);
+  if (!sec) return;
+  if (theatre.matches) {
+    openFindings(true);
+    const body = $('findings-body');
+    body.scrollTo({ top: sec.offsetTop - body.offsetTop });
+  } else {
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+// The research question in one card, put first: how much harder a wide pass makes the shot.
+function difficultyCard(d) {
+  const a5 = d.at_ft['5'].late[0];
+  const a20 = d.at_ft['20'].late[0];
+  const max = Math.max(a5, a20) * 1.1 || 1;
+  const sq = (v) => `${Math.round(v)} sq in`;
+  $('takeaways').insertAdjacentHTML('afterbegin', `<article class="takeaway">
+      ${tile(`${Math.round(a20)}`, `sq in expected on a 20 ft pass, ${Math.round(a5)} on a 5 ft pass`)}
+      <div class="takeaway-body">
+      <h2>A wide pass makes the shot harder</h2>
+      <p>The further the pass travels across, the less often he is set before the shot, and the more net the shooter sees when he isn't. Put together, this is the net we'd expect a pass to cost him through being late.</p>
+      ${bars([
+        ['5 ft pass', a5, sq(a5), 'var(--good)'],
+        ['20 ft pass', a20, sq(a20), 'var(--bad)'],
+      ], max)}
+      <button type="button" class="link-btn" id="show-cost">See how it's worked out</button>
+      </div>
+    </article>`);
+  $('show-cost').addEventListener('click', () => showFinding('cost'));
+}
+
 async function costSection() {
   let d;
   try {
@@ -446,6 +484,7 @@ async function costSection() {
   }
   costShots = new Map(d.shots.map((r) => [r[0], r]));
   $('cost').hidden = false;   // shown first so the chart can measure its width
+  difficultyCard(d);
   xcChart = createCostChart($('xc-chart'), d);
   const a5 = d.at_ft['5'];
   const a20 = d.at_ft['20'];
@@ -457,10 +496,10 @@ async function costSection() {
     </div>
     <div class="fact">
       <p class="fact-big">${in2(c)} <small>more when not set</small></p>
-      <p>He gives away ${in2(d.gap_not_set[0])} on average when he isn't set in time and ${in2(d.gap_set[0])} when he is (90% interval for the difference ${Math.round(clo)} to ${Math.round(chi)} in²). The whole net is ${d.net_in2.toLocaleString('en')} in².</p>
+      <p>He gives away ${in2(d.gap_not_set[0])} on average when he isn't set in time and ${in2(d.gap_set[0])} when he is (90% interval for the difference ${Math.round(clo)} to ${Math.round(chi)} sq in). The whole net is ${d.net_in2.toLocaleString('en')} sq in.</p>
     </div>
     <div class="fact" id="cost-shot"></div>
-    <p class="fact-fine">Good as a rating of how hard a pass is and as an average over many passes. It can't call a single rep: on shots it hadn't seen, its error (${d.fit.rmse} in²) is no better than using his average gap (${d.fit.rmse_base} in²), because most of the rep-to-rep spread isn't about timing. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/expected_cost.md">How it works</a></p>`;
+    <p class="fact-fine">Good as a rating of how hard a pass is and as an average over many passes. It can't call a single rep: on shots it hadn't seen, its error (${d.fit.rmse} sq in) is no better than using his average gap (${d.fit.rmse_base} sq in), because most of the rep-to-rep spread isn't about timing. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/expected_cost.md">How it works</a></p>`;
 
   const worst = [...d.shots].sort((p, q) => (q[5] - q[3]) - (p[5] - p[3])).slice(0, 5);
   $('cost-reps').innerHTML = `
@@ -565,14 +604,66 @@ async function eyesSection() {
     <h3>When he's late, the short side opens</h3>
     <div class="fact">
       <p class="fact-big">${d.sliding_to_short_n} of ${d.sliding_n} <small>slides head for the short-side post</small></p>
-      <p>When his hips are still drifting sideways at the shot (${d.sliding_n} of ${d.n} reps: any drift of 1 ft/s or more, a much looser test than "still sliding", which takes 3 ft/s), he's almost always moving toward the post on the shooter's side. Most of those shots still went back the other way, behind his slide (${d.behind_n} of ${d.sliding_n}).</p>
+      <p>When his hips are still drifting sideways at the shot (${d.sliding_n} of ${d.n} reps: any drift of 1 ft/s or more, a much looser test than "still sliding", which takes 3 ft/s), he's almost always moving toward the post on the shooter's side. Measured from his hips, most of those shots (${d.behind_n} of ${d.sliding_n}) still crossed on the side he was moving away from.</p>
     </div>
     <div class="fact">
       <p class="fact-big">${pct(lk, ln)}% <small>short side when he's late</small><br>${pct(sk, sn)}% <small>when he's set</small></p>
-      <p>Shooters didn't beat his late reps by going back against the slide. They went short side, to the net he hadn't covered yet: ${lk} of ${ln} late reps against ${sk} of ${sn} set reps (p = ${d.p_short.toFixed(2)}).</p>
+      <p>Being late didn't send more shots back against the slide. Measured from the middle of the net, late reps went to the short side more often, to the net he hadn't covered yet: ${lk} of ${ln} late reps against ${sk} of ${sn} set reps (p = ${d.p_short.toFixed(2)}).</p>
     </div>
     <p class="fact-fine">Read this one as a lean, not a rule. Counting only shots on net it's ${d.short_late_on_net[0]} of ${d.short_late_on_net[1]} against ${d.short_set_on_net[0]} of ${d.short_set_on_net[1]} (p = ${d.p_short_on_net.toFixed(2)}). On late reps his hips are also further off the puck line, which opens the short side by itself, and once that's allowed for the difference isn't clear (p = ${d.p_short_adjusted.toFixed(2)}). These are practice shooters, who may not be reading him at all. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/eyes_and_slide.md">How it was measured</a></p>`;
   $('eyes').hidden = false;
+}
+
+// His numbers next to published research, only where they measure about the same thing.
+async function benchSection() {
+  let d;
+  try {
+    d = await loadBench();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  const nhl = d.nhl;
+  const [wk, wn] = d.set_wide;
+  const [sk, sn] = d.set_short;
+  const link = (href, text) => `<a href="${href}">${text}</a>`;
+  const a3z25 = link('https://allthreezones.substack.com/p/the-other-55', '2025 playoffs (All Three Zones)');
+  const lukan = link('https://www.nhl.com/kraken/news/analytics-with-alison-dangerous-passes-327627898', 'the Passing Project');
+  const noGoalie = link('https://www.nhl.com/kraken/news/seattle-kraken-analytics-with-alison-expected-goal-models-328756620', 'has no goalie position');
+  $('bench-nhl').innerHTML = `
+    <h3>His drill is an NHL danger pass</h3>
+    <div class="fact">
+      <p class="fact-big">${Math.min(nhl.nhl_behind_net_sh_2016, nhl.nhl_behind_net_sh_2025).toFixed(1)} to ${Math.max(nhl.nhl_behind_net_sh_2016, nhl.nhl_behind_net_sh_2025)}% <small>NHL shooting after a pass from behind the net, in two samples</small><br>${nhl.nhl_no_pass_sh}% <small>with no pass and no rebound</small></p>
+      <p>Every pass in this drill comes from the corner, below or just above the goal line, to a shooter on the same side. NHL trackers rate that pass among the most dangerous: in the ${a3z25} it went in ${nhl.nhl_behind_net_sh_2025}% of the time at 5v5, against ${nhl.nhl_forecheck_sh_2025}% for all shots off the forecheck. In older tracking from ${lukan} it was ${nhl.nhl_behind_net_sh_2016}%, behind only cross-slot passes, and shots with no pass and no rebound went in ${nhl.nhl_no_pass_sh}% of the time. The samples differ, but all of them put it well above a shot with no pass. <span class="tag">Context</span></p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${pct(wk, wn)}% <small>set on passes ${d.wide_ft} ft or more across</small><br>${pct(sk, sn)}% <small>on shorter ones</small></p>
+      <p>Public NHL data ${noGoalie}, so those numbers can't say what the pass does to the goalie. His tracking can: the wider it goes, the less often he is set when the shot comes. That is one way the pass hurts a goalie. It doesn't prove it's why NHL shooters score on it.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${d.crosses_middle} of ${d.n} <small>passes cross the middle</small></p>
+      <p>None of the passes cross the royal road, the line up the middle of the ice from the net, so royal road numbers (${nhl.nhl_royal_road_sh_2016}% to ${nhl.nhl_royal_road_sh_2025}% in the NHL) don't describe this drill. And with no goals or saves in the data, there's no shooting percentage for the drill to set beside theirs.</p>
+    </div>`;
+  const panchuk = link('https://doi.org/10.1080/17461391.2016.1156160', 'Panchuk, Vickers and Hopkins (2017)');
+  const dunne = link('https://doi.org/10.3390/sports10060096', 'Dunne, Holmes and Lockwood (2022)');
+  const bell = link('https://doi.org/10.1123/ijspp.3.1.80', 'Bell et al. (2008)');
+  const lauk = link('https://doi.org/10.1007/s11332-026-01774-x', 'Laukkanen et al. (2026)');
+  $('bench-goalie').innerHTML = `
+    <h3>Him against published goalie studies</h3>
+    <div class="fact">
+      <p class="fact-big">${Math.round(d.shot_fps)} ft/s <small>his shooters' median shot</small><br>${Math.round(d.lab_shot_fps)}+ ft/s <small>varsity and pro shooters in a lab study</small></p>
+      <p>In ${panchuk}, wrist shots from 10 m took 361 ms to reach university goalies, at least ${Math.round(d.lab_shot_fps)} ft/s on average. The shots he faced were as fast, so the drill's shots aren't soft. <span class="tag">Same measure</span></p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${d.push_fps.toFixed(1)} ft/s <small>his push, start to set</small><br>${d.slide_fps[0]} to ${d.slide_fps[1]} ft/s <small>a butterfly slide</small></p>
+      <p>The only published goalie sideways speed we found is a butterfly slide by one goalie on synthetic ice (${dunne}). He crosses upright, so it isn't the same move: read it for size, not as faster. We found no published T-push or shuffle speed. <span class="tag">For scale</span></p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${d.moves} <small>reps where he moved a foot or more</small><br>${d.nhl_moves_game} <small>lateral moves in an NHL game</small></p>
+      <p>From video of 24 NHL goalies (${bell}). The two counts aren't defined the same way. The point is only that this one practice holds a lot of crease-to-angle movement. <span class="tag">Context</span></p>
+    </div>
+    <p class="fact-fine">Not compared: eye-tracking studies of where goalies look before the shot (${lauk}) need eye trackers, and this data has head direction only. The butterfly drop speed in ${dunne} starts from a full stance, while he is already sunk at the release (hips ${d.hip_release_ft} ft up) and drops only another ${d.hip_drop_in} in.</p>`;
+  $('bench-sources').innerHTML = `The NHL shooting percentages are hand-tracked by analysts and published online, not peer reviewed. Every number and its source: ${link('https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/published_numbers.csv', 'published_numbers.csv')}. ${link('https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/benchmarks.md', 'How each comparison was made')}`;
+  $('bench').hidden = false;
 }
 
 // Change over the practice: did anything get worse as he went? Pass width held fixed.
@@ -591,7 +682,7 @@ async function practiceSection() {
   $('practice-facts').innerHTML = `
     <div class="fact">
       <p class="fact-big">Nothing got worse</p>
-      <p>Holding pass width fixed, over a 40-shot block he was set in time ${Math.round(w.set[0])} points more often and gave away ${in2(-w.gap[0])} less net. His readiness score and the time it took him to get set didn't move clearly. The one measure that moved the way tired legs would is his push, about ${Math.abs(w.push[0]).toFixed(1)} ft/s softer, yet he got set sooner, not later. None of the five clears the bar once you allow for checking five at once (adjusted p ${best.toFixed(2)} or more).</p>
+      <p>Holding pass width fixed, over a 40-shot block he was set in time ${Math.round(w.set[0])} percentage points more often and gave away ${in2(-w.gap[0])} less net. His readiness score and the time it took him to get set didn't move clearly. The one measure that moved the way tired legs would is his push, about ${Math.abs(w.push[0]).toFixed(1)} ft/s softer, yet he got set sooner, not later. None of the five clears the bar once you allow for checking five at once (adjusted p ${best.toFixed(2)} or more).</p>
     </div>
     <div class="fact">
       <p class="fact-big">${Math.round(-w.readiness[5])} points <small>most his readiness could have dropped</small></p>
@@ -602,6 +693,225 @@ async function practiceSection() {
       <p>Late in the glove-side block he was set on ${t.late.set}% of shots, up from ${t.early.set}%, and pushed softer (${t.late.push} vs ${t.early.push} ft/s). The shooters also shot from further out (${t.late.dist} vs ${t.early.dist} ft) and gave him more time (${t.late.time.toFixed(2)} vs ${t.early.time.toFixed(2)} s). With distance and time held fixed he still got set sooner and gave away less net late in that block, but it's one stretch of one practice.</p>
     </div>
     <p class="fact-fine">Each measure is fitted against shot order with shot side and pass width in the model, so the trend comes from inside each block. p-values come from shuffling shot order within each block. Warm-up and learning the drill look the same in this data. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/practice_trend.md">How it works</a></p>`;
+}
+
+
+// His best rep on a similar pass. Row layout from own_best.py: id, best id,
+// best set, any similar set, similar ids, similar set count, match (release ft,
+// width ft, clock s), set from pass (this, best), then [this, best, usual] for
+// head on shooter, push start, hardest push, hip speed at the shot, offset from
+// the puck line (ft, + short side), net given away, beat-the-pass margin.
+const OWN = { head: 11, push: 12, peak: 13, hips: 14, line: 15, gap: 16, btp: 17 };
+const seqOf = (id) => state.shots.find((r) => r.id === id)?.seq ?? id.split('_').pop();
+
+function lineText(ft) {
+  if (!Number.isFinite(ft)) return '—';
+  const inch = Math.round(Math.abs(ft) * 12);
+  if (inch < 1) return 'on it';
+  return ft < 0 ? `${inch} in past` : `${inch} in short`;
+}
+
+function readyText(v) {
+  if (!Number.isFinite(v)) return '—';
+  return v > 0 ? `${v.toFixed(2)} s early` : `${Math.abs(v).toFixed(2)} s late`;
+}
+
+function ownThisShot(id) {
+  const card = $('v-best');
+  const r = own?.rows.get(id);
+  if (!r) { card.hidden = true; return; }
+  card.hidden = false;
+  const [, bestId, bestSet, , , simSet, dRel, dW, dT] = r;
+  const bn = seqOf(bestId);
+  const [gap, bGap, uGap] = r[OWN.gap];
+  const s = state.shots.find((x) => x.id === id);
+  const k = s ? outcome(s) : null;
+  const call = $('best-call');
+  // Lead with his usual on the same look: the best of five always looks good,
+  // and against a best below zero the gap reads bigger than the rep was.
+  const diff = gap - bGap;
+  const overUsual = gap - uGap;
+  if (diff <= 25 && k === 'set') {
+    call.textContent = 'As good as his best';
+    call.dataset.tone = 'set';
+  } else if (diff <= 25) {
+    call.textContent = 'Late, but no more net';
+    call.dataset.tone = 'off';
+  } else if (overUsual <= 25) {
+    call.textContent = 'About his usual';
+    call.dataset.tone = k === 'set' ? 'set' : 'off';
+  } else {
+    call.textContent = `+${Math.round(overUsual)} sq in vs his usual`;
+    call.dataset.tone = overUsual > 120 ? 'late' : 'off';
+  }
+  const w = Math.abs(dW) < 0.5 ? 'about as wide' : `${Math.abs(dW).toFixed(1)} ft ${dW > 0 ? 'narrower' : 'wider'}`;
+  const t = Math.abs(dT) < 0.05 ? 'about the same time to shoot' : `${Math.abs(dT).toFixed(2)} s ${dT > 0 ? 'less' : 'more'} time to shoot`;
+  $('best-note').textContent = `Shot ${bn} is his best of the five most similar passes: shot from ${dRel.toFixed(1)} ft away, a pass ${w}, ${t}. ${bestSet
+    ? `He was set in time on ${simSet} of the five.` : 'He was set in time on none of the five, so this is just the one that gave away the least net.'}`;
+  $('best-col').textContent = `Shot ${bn}`;
+  const rows = [
+    ['Head on the shooter', OWN.head, (v) => `${v.toFixed(2)} s`, 'after the pass'],
+    ['Push started', OWN.push, (v) => `${v.toFixed(2)} s`, 'after the pass'],
+    ['Hardest push', OWN.peak, (v) => `${v.toFixed(1)} ft/s`],
+    ['Hips at the shot', OWN.hips, (v) => `${v.toFixed(1)} ft/s`],
+    ['Against the puck line', OWN.line, lineText],
+    ['Ready', OWN.btp, readyText],
+    ['Net given away', OWN.gap, (v) => in2(v)],
+  ];
+  const cell = (f, v) => (Number.isFinite(v) ? f(v) : '—');
+  $('best-table').tBodies[0].innerHTML = rows.map(([label, j, f]) => {
+    const [a, b, u] = r[j];
+    // flag this shot where it is clearly worse than both his best and his usual
+    let off = false;
+    if (j === OWN.gap) off = a - Math.min(b, u) > 60;
+    if (j === OWN.btp) off = a < 0 && b > 0;
+    if (j === OWN.line) off = Math.abs(a) > Math.max(Math.abs(b), Math.abs(u)) + 0.25;
+    if (j === OWN.push || j === OWN.head) off = a - Math.max(b, u) > 0.1;
+    if (j === OWN.hips) off = a >= 3 && b < 3;
+    return `<tr><th scope="row">${label}</th><td class="num${off ? ' vs-off' : ''}">${cell(f, a)}</td><td class="num vs-best">${cell(f, b)}</td><td class="num">${cell(f, u)}</td></tr>`;
+  }).join('');
+  $('best-show').textContent = compareOn ? `Hide shot ${bn} in the replay` : `Show shot ${bn} in the replay`;
+  $('best-go').textContent = `Watch shot ${bn}`;
+  $('best-go').dataset.id = bestId;
+  $('best-key-text').textContent = `Shot ${bn}, his best on a similar pass, started at the same moment of the pass. Dashed mark: when he was set on it`;
+}
+
+// Draw the best similar rep in the replay beside this one.
+async function showCompare(id) {
+  const r = own?.rows.get(id);
+  $('best-key').hidden = !(compareOn && r);
+  if (!replay) return;
+  if (!compareOn || !r) { replay.compare(null); return; }
+  try {
+    const tr = await loadTrack(r[1]);
+    if (state.selected !== id || !compareOn) return;
+    replay.compare(tr, { setAt: r[10], label: `Shot ${seqOf(r[1])} set` });
+  } catch (err) {
+    replay.compare(null);
+  }
+}
+
+async function ownSection() {
+  let d;
+  try {
+    d = await loadOwnBest();
+  } catch (err) {
+    return;   // no output yet: leave the section and the card hidden
+  }
+  own = { ...d.summary, rows: new Map(d.shots.map((r) => [r[0], r])) };
+  const S = own;
+  const [cPush, pPush] = S.corr.push_start_s;
+  const [cPeak, pPeak] = S.corr.peak_hip_speed_fps;
+  const [cHead] = S.corr.head_on_shooter_s;
+  const [cLine, pLine] = S.corr.angle_offset_short_ft;
+  const [cDist] = S.corr.distance_to_spot_ft;
+  const st = S.still;
+  $('own-facts').innerHTML = `
+    <h3>He has already done it</h3>
+    <div class="fact">
+      <p class="fact-big">${S.late_best_set} of ${S.n_late} <small>late reps have a set rep on a similar pass</small></p>
+      <p>On every rep where he wasn't set in time, one of the five most similar passes in the same practice was one he beat. So the bar for each of those reps is one he has already cleared in the same drill.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${in2(S.late_extra_vs_usual_in2)} <small>more than his usual on the same look</small></p>
+      <p>Median extra net his late reps gave away against the middle of their five similar passes (${in2(S.late_extra_vs_best_in2)} against the best of the five, which flatters the comparison). On the reps where he was set it was ${in2(S.set_extra_vs_usual_in2)}.</p>
+    </div>
+    <p class="fact-fine">Similar passes: same side of the net, then the closest five by shot spot, pass width and time from pass to shot, each scaled by its spread. Typical match: shot taken ${S.match.release_ft} ft away, pass ${S.match.width_ft} ft wider or narrower, ${S.match.clock_s.toFixed(2)} s more or less time. How often he was set on those five ranks his reps better than five random reps from the same side (AUC ${S.auc.toFixed(2)} vs ${S.auc_random.toFixed(2)}, p = ${S.auc_p.toFixed(3)}), so similar looks do play alike.</p>`;
+  $('own-why').innerHTML = `
+    <h3>What changes on his bad reps: the stop</h3>
+    <div class="fact">
+      <p class="fact-big">The stop <small>not the start or the push</small></p>
+      <p>Each rep against his usual on the same look. Stopping further past the puck line than usual goes with giving away more net (Spearman ${Math.abs(cLine).toFixed(2)} between how far past and the extra net, adjusted p = ${pLine.toFixed(3)}): past the line toward the far post, the short side opens. Starting his push later than usual (${cPush.toFixed(2)}, p = ${pPush.toFixed(2)}), pushing softer (${cPeak.toFixed(2)}, p = ${pPeak.toFixed(2)}), getting his head round later (${cHead.toFixed(2)}) or starting further from his spot (${cDist.toFixed(2)}) show no clear link.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">+${st.push_start_s[0].toFixed(2)} s <small>later push on the ${st.push_start_s[2]} still-sliding reps</small></p>
+      <p>The reps where he was still moving at the shot started their push a touch later than his usual on the same look and his hips were ${st.hip_speed_release_fps[0].toFixed(1)} ft/s faster at the shot. With ${st.push_start_s[2]} reps neither is clear (p = ${st.push_start_s[1].toFixed(2)} and ${st.hip_speed_release_fps[1].toFixed(2)}).</p>
+    </div>
+    <p class="fact-fine">Net given away is partly built from where he stops, so part of the link with the stop is expected. The useful part is the other side: on the same pass, his bad reps don't start later or push softer than his good ones. Holds with three or seven similar passes instead of five. One goalie, one practice. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/own_best.md">How it works</a></p>`;
+
+  const late = d.shots.filter((r) => r[OWN.btp][0] <= 0)
+    .sort((p, q) => (q[OWN.gap][0] - q[OWN.gap][1]) - (p[OWN.gap][0] - p[OWN.gap][1])).slice(0, 6);
+  $('own-reps').innerHTML = `
+    <h3 class="cost-reps-title">Late reps furthest from his best on the same look</h3>
+    <ol class="cost-list">${late.map((r) => `
+      <li><button type="button" data-id="${r[0]}">
+        <span class="cl-shot">${shotLabel(r[0])} against shot ${seqOf(r[1])}</span>
+        <span class="cl-detail">${lineText(r[OWN.line][0])} the line vs ${lineText(r[OWN.line][1])}</span>
+        <span class="cl-num">${in2(r[OWN.gap][0])} <small>vs ${in2(r[OWN.gap][1])}</small></span>
+      </button></li>`).join('')}
+    </ol>
+    <p class="fact-fine">Net given away is measured against his ideal spot, so below zero means he covered more than that spot would have.</p>`;
+  $('own-reps').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-id]');
+    if (!b) return;
+    compareOn = true;
+    $('best-show').setAttribute('aria-pressed', 'true');
+    select(b.dataset.id);
+    showShot();
+  });
+  $('own').hidden = false;
+  $('best-show').addEventListener('click', () => {
+    compareOn = !compareOn;
+    $('best-show').setAttribute('aria-pressed', String(compareOn));
+    ownThisShot(state.selected);
+    showCompare(state.selected);
+  });
+  $('best-go').addEventListener('click', (e) => select(e.currentTarget.dataset.id));
+  if (state.selected) {
+    ownThisShot(state.selected);
+    showCompare(state.selected);
+  }
+}
+
+// How many shots does it take? How the numbers settle as reps are added.
+async function shotsNeededSection() {
+  let d;
+  try {
+    d = await loadShotsNeeded();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  $('shots').hidden = false;   // shown first so the chart can measure its width
+  const N = d.needed;
+  const practices = (n) => {
+    const p = Math.round((2 * n) / d.practice) / 2;
+    if (p <= 1) return 'one practice';
+    const word = { 1.5: 'one and a half', 2: 'two', 2.5: 'two and a half', 3: 'three', 3.5: 'three and a half', 4: 'four', 4.5: 'four and a half', 5: 'five' }[p];
+    return `${word ?? p} practices`;
+  };
+  const range = $('sn-range');
+  const readout = (n) => {
+    $('sn-readout').textContent = `${n} shots`;
+    range.value = n;
+  };
+  const chart = createShotsNeededChart($('sn-chart'), d, readout);
+  range.addEventListener('input', () => chart.setN(Number(range.value)));
+
+  // the shot, in practice order, from which the model's interval stayed clear of "no effect"
+  let since = null;
+  for (let i = d.order.length - 1; i >= 0; i--) {
+    if (d.order[i][6] == null || d.order[i][6] >= 1) break;
+    since = d.order[i][0];
+  }
+  const after = d.order.filter((r) => r[0] >= (since ?? 0) + 5 && r[4] != null).map((r) => r[4]);
+  const learn = d.learning;
+  const nth = (n) => `${n}${[11, 12, 13].includes(n % 100) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th')}`;
+  const set = d.observed.set;
+  const now = d.funnel.set.find((r) => r[0] === d.practice);
+  $('shots-facts').innerHTML = `
+    <div class="fact">
+      <p class="fact-big">${N.set_pm10.any} shots <small>to pin any goalie's set rate within 10 points</small></p>
+      <p>That's about one practice like this one. On his 73, the ${Math.round(set)}% he was set in time means somewhere from ${Math.round(now[1])}% to ${Math.round(now[2])}%. Halving that to 5 points takes four times the shots, ${N.set_pm5.any}. To tell a goalie who is set 65% of the time from one set 80% takes about ${N.tell_set_15.any} shots each, ${practices(N.tell_set_15.any)}.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${N.wide_found_same.him} shots <small>for the model to find the wide-pass effect 9 times in 10</small></p>
+      <p>For a goalie who loses wide passes as much as he does. With 73 shots the chance of finding it was ${N.wide_found_same.share_now}%, and it was found. For a goalie half as affected it takes about ${N.wide_found_half.him}, ${practices(N.wide_found_half.him)}. Refitted after every shot in the order they were taken, the model had found it by the ${nth(since)} shot, and from the ${nth(since + 5)} on its estimate stayed between ${Math.min(...after).toFixed(2)} and ${Math.max(...after).toFixed(2)} per foot.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${N.late_cost_pm30.him} shots <small>to know what being late costs within 30 sq in</small></p>
+      <p>Only about one rep in three is late, so this one settles slowest. From this practice it's ${Math.round(d.observed.late_cost)} sq in, give or take ${Math.round(N.late_cost_pm30.now)}. Net given away per shot settles fastest: within 30 sq in after ${N.gap_pm30.him} shots, and ${N.tell_gap_60.any} shots each tell two goalies half a blocker face apart.</p>
+    </div>
+    <p class="fact-fine">Ranges come from redrawing his shots 2,000 times at each count; the model line from refitting it on simulated shots. Both treat shots as independent reps of the same drill. The model was still getting better when the shots ran out. Fitted on ${learn[0][0]} shots and tested on the rest, it already beats his plain set rate on ${Math.round(100 * learn[0][2])}% of splits, and its edge on held-out shots keeps growing slowly up to ${learn[learn.length - 1][0]} shots. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/shots_needed.md">How it works</a></p>`;
 }
 
 
@@ -621,6 +931,7 @@ async function select(id, { reveal = false } = {}) {
   costThisShot(id);
   itChart?.setSelected(id);
   inTimeThisShot(id);
+  ownThisShot(id);
   refresh();
   const row = $('reps').querySelector(`tr[data-id="${id}"]`);
   if (row) row.scrollIntoView({ block: 'nearest' });
@@ -630,6 +941,7 @@ async function select(id, { reveal = false } = {}) {
     if (state.selected !== id) return;
     iceMap.setTrack(track);
     if (replay) replay.load(track); else pendingTrack = track;
+    showCompare(id);
   } catch (err) {
     replay?.loading('Could not load the replay for this shot.');
   } finally {
@@ -745,7 +1057,10 @@ async function startReplay() {
       setSpeed: state.meta.set_speed_fps ?? 3,
       safeArea,
     });
-    if (pendingTrack) replay.load(pendingTrack);
+    if (pendingTrack) {
+      replay.load(pendingTrack);
+      if (state.selected) showCompare(state.selected);
+    }
   } catch (err) {
     $('stage-msg').textContent = 'The 3D replay needs WebGL and a network connection. The map, shooter view and numbers still work.';
     $('replay').classList.add('is-off');
@@ -779,7 +1094,10 @@ async function main() {
   costSection();
   inTimeSection();
   eyesSection();
+  ownSection();
   practiceSection();
+  shotsNeededSection();
+  benchSection();
 }
 
 main();
