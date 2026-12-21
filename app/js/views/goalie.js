@@ -26,6 +26,27 @@ const PAD_W = 11 / 12;        // regulation pad width
 const PAD_RISE = 0.5;         // thigh rise above the knee
 const PAD_BELOW_ANKLE = 0.45; // pad runs past the ankle to cover the skate toe
 
+// The tracked ankles and knees often sit at or under the ice (ankles have a
+// median height of 2.4 in over the practice, and a tenth of frames are below
+// zero), but in skates the ankle joint is about 5 in off the ice and a knee
+// down in the butterfly still has the knee stack under it. The gear is hung
+// from joints held at these heights, then each pad and skate is lifted if any
+// of it would still go through the ice.
+const ANKLE_H = 0.42;         // blade bottom to ankle joint
+const KNEE_MIN = 0.3;         // knee joint with the knee stack on the ice
+const PLANT = 0.2;            // a skate within this of the ice is standing on it
+const box = new THREE.Box3();
+
+function lowestPoint(obj) {
+  obj.updateMatrixWorld(true);
+  return box.setFromObject(obj).min.y;
+}
+
+function smoothstep(a, b, x) {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+}
+
 // Turn `obj` so its local y runs along yDir and its local z faces zHint (made
 // perpendicular to y). Local x is then y cross z.
 function orient(obj, origin, yDir, zHint) {
@@ -266,7 +287,10 @@ export function createGoalie(scene, { ghost = false } = {}) {
   // stickAim: optional { at, weight }. The stick is not tracked, so on a low shot
   // that the tracking shows him stopping near the ice, the blade is drawn
   // through the point where the puck turned.
-  function update(V, forward, stickAim = null) {
+  function update(tracked, forward, stickAim = null) {
+    const V = tracked.slice();
+    for (const k of [L_KNEE, R_KNEE]) if (V[k].y < KNEE_MIN) V[k] = V[k].clone().setY(KNEE_MIN);
+    for (const a of [L_ANK, R_ANK]) if (V[a].y < ANKLE_H) V[a] = V[a].clone().setY(ANKLE_H);
     const side = new THREE.Vector3().crossVectors(UP, forward).normalize();   // toward his left
     const torsoDir = new THREE.Vector3().subVectors(V[NECK], V[MID_HIP]);
     const torsoLen = torsoDir.length();
@@ -307,18 +331,28 @@ export function createGoalie(scene, { ghost = false } = {}) {
     // its face turned toward where he is facing.
     [[L_KNEE, L_ANK], [R_KNEE, R_ANK]].forEach(([k, a], i) => {
       const shin = new THREE.Vector3().subVectors(V[a], V[k]).normalize();   // knee -> ankle
+      const shinUp = shin.clone().negate();
       const face = forward.clone().addScaledVector(shin, -forward.dot(shin));
       if (face.lengthSq() < 1e-4) face.copy(forward);
       face.normalize();
       const len = pads[i].userData.len;
       const bottom = V[k].clone().addScaledVector(shin, len - PAD_RISE).addScaledVector(face, 0.16);
-      orient(pads[i], bottom, shin.clone().negate(), face);
+      orient(pads[i], bottom, shinUp, face);
+      const padLow = lowestPoint(pads[i]);
+      if (padLow < 0.01) pads[i].position.y += 0.01 - padLow;
 
-      // skate under the ankle, toe forward and turned out a little
-      const toe = face.clone().applyAxisAngle(shin.clone().negate(), i === 0 ? 0.25 : -0.25);
-      const base = V[a].clone().addScaledVector(shin, 0.32).addScaledVector(face, -0.12);
-      if (base.y < 0) base.y = 0;
-      orient(skates[i], base, shin.clone().negate(), toe);
+      // Skate under the ankle, toe forward and turned out a little. Standing,
+      // the blade stays flat on the ice however far his shin leans; as the
+      // knee drops toward the butterfly the boot rolls over with the leg.
+      const tilt = shinUp.angleTo(UP);
+      const roll = smoothstep(0.6, 1.25, tilt);
+      const skateUp = UP.clone().lerp(shinUp, roll).normalize();
+      const toe = face.clone().applyAxisAngle(skateUp, i === 0 ? 0.25 : -0.25);
+      toe.y *= 1 - roll;
+      const base = V[a].clone().addScaledVector(skateUp, -ANKLE_H).addScaledVector(face, -0.12);
+      orient(skates[i], base, skateUp, toe);
+      const skateLow = lowestPoint(skates[i]);
+      if (skateLow < 0 || (roll < 0.5 && skateLow < PLANT)) skates[i].position.y -= skateLow;
     });
 
     // Blocker on the right hand, glove on the left. Both face the shooter; their
