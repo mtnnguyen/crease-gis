@@ -685,6 +685,16 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
 
 .k-avg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--good); }
 
+.xr-dot.off { fill: var(--warn); }
+
+.it-reach { stroke: var(--muted); stroke-width: 1.5; opacity: 0.55; }
+
+.it-zero { stroke: var(--ink); stroke-width: 1.5; }
+
+.it-zero-label { fill: var(--ink-2); font-size: 11.5px; font-weight: 600; font-family: var(--font); }
+
+.k-reach { display: inline-block; width: 22px; height: 2px; background: var(--muted); opacity: 0.8; }
+
 .cost-reps { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 
 .cost-reps-title { font-size: 14px; font-weight: 700; color: var(--ink); margin: 0 0 8px; }
