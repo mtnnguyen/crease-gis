@@ -20,6 +20,7 @@ export const loadCost = () => getJSON('data/expected_cost.json');
 export const loadInTime = () => getJSON('data/in_time.json');
 export const loadEyes = () => getJSON('data/eyes_and_slide.json');
 export const loadPractice = () => getJSON('data/practice.json');
+export const loadBench = () => getJSON('data/benchmarks.json');
 
 // worse: +1 if a higher value is worse for the goalie, -1 if lower is worse,
 // 0 if neither (depth), 'abs' if distance from zero is worse.

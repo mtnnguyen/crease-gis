@@ -33,6 +33,7 @@ STEPS = [
     "eyes_and_slide",       # does his head lead the push; where shots go when he's late
     "practice_trend",       # change over the practice, pass width held fixed
     "goals",                # open net turned into a scoring chance
+    "benchmarks",           # his numbers next to published research
     "scouting_report",      # one-page PDF for the coach
     "export_app",           # JSON for the web app
 ]

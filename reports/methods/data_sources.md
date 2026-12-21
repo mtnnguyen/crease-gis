@@ -13,7 +13,7 @@ Checked against the source on 21 Dec 2026 (SPL commit `d510cc4`, 9 Nov 2026):
 
 73 of the 81 clips have a clean release and are used. The other 8 (S0016, S0019, S0038, S0044, S0050, S0056, S0061, S0079) are left out by `events.py`.
 
-No outside data is used. The one outside reference is Iaboni et al. (LINHAC 2025), cited for the net visibility idea, not for any number.
+No outside data goes into any analysis. Iaboni et al. (LINHAC 2025) is cited for the net visibility idea. A handful of published numbers (NHL pass tracking and goalie studies) are put next to his in [benchmarks.md](benchmarks.md) for comparison only; they are listed with their sources in [published_numbers.csv](published_numbers.csv) and don't feed any model.
 
 ## Measured
 
