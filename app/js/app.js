@@ -1,5 +1,5 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadOwnBest, loadPractice, loadShots, loadShotsNeeded, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadBench, loadOwnBest, loadPractice, loadShots, loadShotsNeeded, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
 import { openFindings, safeArea, showMap, showShot, theatre, wireLayout } from './layout.js';
@@ -614,6 +614,58 @@ async function eyesSection() {
   $('eyes').hidden = false;
 }
 
+// His numbers next to published research, only where they measure about the same thing.
+async function benchSection() {
+  let d;
+  try {
+    d = await loadBench();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  const nhl = d.nhl;
+  const [wk, wn] = d.set_wide;
+  const [sk, sn] = d.set_short;
+  const link = (href, text) => `<a href="${href}">${text}</a>`;
+  const a3z25 = link('https://allthreezones.substack.com/p/the-other-55', 'All Three Zones, 2025 playoffs');
+  const lukan = link('https://www.nhl.com/kraken/news/analytics-with-alison-dangerous-passes-327627898', 'the Passing Project');
+  const noGoalie = link('https://www.nhl.com/kraken/news/seattle-kraken-analytics-with-alison-expected-goal-models-328756620', 'has no goalie position');
+  $('bench-nhl').innerHTML = `
+    <h3>His drill is an NHL danger pass</h3>
+    <div class="fact">
+      <p class="fact-big">${nhl.nhl_behind_net_sh_2025}% <small>NHL shooting after a pass from behind the net</small><br>${nhl.nhl_forecheck_sh_2025}% <small>all shots off the forecheck</small></p>
+      <p>Every pass in this drill comes from the corner, below or just above the goal line, to a shooter on the same side. NHL trackers rate that pass among the most dangerous (${a3z25}, 5v5). In older tracking from ${lukan} it was ${nhl.nhl_behind_net_sh_2016}%, behind only cross-slot passes, and shots with no pass and no rebound went in ${nhl.nhl_no_pass_sh}% of the time. The samples differ, but all of them put it well above a shot with no pass. <span class="tag">Context</span></p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${pct(wk, wn)}% <small>set on passes ${d.wide_ft} ft or more across</small><br>${pct(sk, sn)}% <small>on shorter ones</small></p>
+      <p>Public NHL data ${noGoalie}, so those numbers can't say what the pass does to the goalie. His tracking can: the wider it goes, the less often he is set when the shot comes. That is one way the pass hurts a goalie. It doesn't prove it's why NHL shooters score on it.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${d.crosses_middle} of ${d.n} <small>passes cross the middle</small></p>
+      <p>None of the passes cross the royal road, the line up the middle of the ice from the net, so royal road numbers (${nhl.nhl_royal_road_sh_2016}% to ${nhl.nhl_royal_road_sh_2025}% in the NHL) don't describe this drill. And with no goals or saves in the data, there's no shooting percentage for the drill to set beside theirs.</p>
+    </div>`;
+  const panchuk = link('https://doi.org/10.1080/17461391.2016.1156160', 'Panchuk, Vickers and Hopkins (2017)');
+  const dunne = link('https://doi.org/10.3390/sports10060096', 'Dunne, Holmes and Lockwood (2022)');
+  const bell = link('https://doi.org/10.1123/ijspp.3.1.80', 'Bell et al. (2008)');
+  const lauk = link('https://doi.org/10.1007/s11332-026-01774-x', 'Laukkanen et al. (2026)');
+  $('bench-goalie').innerHTML = `
+    <h3>Him against published goalie studies</h3>
+    <div class="fact">
+      <p class="fact-big">${Math.round(d.shot_fps)} ft/s <small>his shooters' median shot</small><br>${Math.round(d.lab_shot_fps)}+ ft/s <small>varsity and pro shooters in a lab study</small></p>
+      <p>In ${panchuk}, wrist shots from 10 m took 361 ms to reach university goalies, at least ${Math.round(d.lab_shot_fps)} ft/s on average. The shots he faced were as fast, so the drill's shots aren't soft. <span class="tag">Same measure</span></p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${d.push_fps.toFixed(1)} ft/s <small>his push, start to set</small><br>${d.slide_fps[0]} to ${d.slide_fps[1]} ft/s <small>a butterfly slide</small></p>
+      <p>The only published goalie sideways speed we found is a butterfly slide by one goalie on synthetic ice (${dunne}). He crosses upright, so it isn't the same move: read it for size, not as faster. We found no published T-push or shuffle speed. <span class="tag">For scale</span></p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${d.moves} <small>reps where he moved a foot or more</small><br>${d.nhl_moves_game} <small>lateral moves in an NHL game</small></p>
+      <p>From video of 24 NHL goalies (${bell}). The two counts aren't defined the same way. The point is only that this one practice holds a lot of crease-to-angle movement. <span class="tag">Context</span></p>
+    </div>
+    <p class="fact-fine">Not compared: eye-tracking studies of where goalies look before the shot (${lauk}) need eye trackers, and this data has head direction only. The butterfly drop speed in ${dunne} starts from a full stance, while he is already sunk at the release (hips ${d.hip_release_ft} ft up) and drops only another ${d.hip_drop_in} in.</p>`;
+  $('bench-sources').innerHTML = `The NHL shooting percentages are hand-tracked by analysts and published online, not peer reviewed. Every number and its source: ${link('https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/published_numbers.csv', 'published_numbers.csv')}. ${link('https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/benchmarks.md', 'How each comparison was made')}`;
+  $('bench').hidden = false;
+}
+
 // Change over the practice: did anything get worse as he went? Pass width held fixed.
 async function practiceSection() {
   let d;
@@ -1038,6 +1090,7 @@ async function main() {
   ownSection();
   practiceSection();
   shotsNeededSection();
+  benchSection();
 }
 
 main();
