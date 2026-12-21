@@ -29,6 +29,7 @@ STEPS = [
     "coach_checks",         # push vs stop, short side, going down early
     "expected_ready",       # chance he is set in time given the pass width
     "expected_cost",        # net a pass is expected to cost him, against what it did
+    "shots_needed",         # how sure each number is, and how many shots it takes
     "time_split",           # do early-practice findings hold in the late shots?
     "eyes_and_slide",       # does his head lead the push; where shots go when he's late
     "practice_trend",       # change over the practice, pass width held fixed

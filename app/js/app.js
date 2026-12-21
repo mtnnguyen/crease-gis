@@ -1,5 +1,5 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadPractice, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadPractice, loadShots, loadShotsNeeded, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
 import { safeArea, showMap, showShot, theatre, wireLayout } from './layout.js';
@@ -7,6 +7,7 @@ import { createCostChart } from './views/cost.js';
 import { createExpectedChart } from './views/expected.js';
 import { createInTimeChart } from './views/intime.js';
 import { createPracticeChart } from './views/practice.js';
+import { createShotsNeededChart } from './views/shotsneeded.js';
 import { createIceMap } from './views/icemap.js';
 import { renderShooterView } from './views/shooterview.js';
 
@@ -605,6 +606,58 @@ async function practiceSection() {
 }
 
 
+// How many shots does it take? How the numbers settle as reps are added.
+async function shotsNeededSection() {
+  let d;
+  try {
+    d = await loadShotsNeeded();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  $('shots').hidden = false;   // shown first so the chart can measure its width
+  const N = d.needed;
+  const practices = (n) => {
+    const p = Math.round((2 * n) / d.practice) / 2;
+    if (p <= 1) return 'one practice';
+    const word = { 1.5: 'one and a half', 2: 'two', 2.5: 'two and a half', 3: 'three', 3.5: 'three and a half', 4: 'four', 4.5: 'four and a half', 5: 'five' }[p];
+    return `${word ?? p} practices`;
+  };
+  const range = $('sn-range');
+  const readout = (n) => {
+    $('sn-readout').textContent = `${n} shots`;
+    range.value = n;
+  };
+  const chart = createShotsNeededChart($('sn-chart'), d, readout);
+  range.addEventListener('input', () => chart.setN(Number(range.value)));
+
+  // the shot, in practice order, from which the model's interval stayed clear of "no effect"
+  let since = null;
+  for (let i = d.order.length - 1; i >= 0; i--) {
+    if (d.order[i][6] == null || d.order[i][6] >= 1) break;
+    since = d.order[i][0];
+  }
+  const after = d.order.filter((r) => r[0] >= (since ?? 0) + 5 && r[4] != null).map((r) => r[4]);
+  const learn = d.learning;
+  const nth = (n) => `${n}${[11, 12, 13].includes(n % 100) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th')}`;
+  const set = d.observed.set;
+  const now = d.funnel.set.find((r) => r[0] === d.practice);
+  $('shots-facts').innerHTML = `
+    <div class="fact">
+      <p class="fact-big">${N.set_pm10.any} shots <small>to pin any goalie's set rate within 10 points</small></p>
+      <p>That's about one practice like this one. On his 73, the ${Math.round(set)}% he was set in time means somewhere from ${Math.round(now[1])}% to ${Math.round(now[2])}%. Halving that to 5 points takes four times the shots, ${N.set_pm5.any}. To tell a goalie who is set 65% of the time from one set 80% takes about ${N.tell_set_15.any} shots each, ${practices(N.tell_set_15.any)}.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${N.wide_found_same.him} shots <small>for the model to find the wide-pass effect 9 times in 10</small></p>
+      <p>For a goalie who loses wide passes as much as he does. With 73 shots the chance of finding it was ${N.wide_found_same.share_now}%, and it was found. For a goalie half as affected it takes about ${N.wide_found_half.him}, ${practices(N.wide_found_half.him)}. Refitted after every shot in the order they were taken, the model had found it by the ${nth(since)} shot, and from the ${nth(since + 5)} on its estimate stayed between ${Math.min(...after).toFixed(2)} and ${Math.max(...after).toFixed(2)} per foot.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${N.late_cost_pm30.him} shots <small>to know what being late costs within 30 in²</small></p>
+      <p>Only about one rep in three is late, so this one settles slowest. From this practice it's ${Math.round(d.observed.late_cost)} in², give or take ${Math.round(N.late_cost_pm30.now)}. Net given away per shot settles fastest: within 30 in² after ${N.gap_pm30.him} shots, and ${N.tell_gap_60.any} shots each tell two goalies half a blocker face apart.</p>
+    </div>
+    <p class="fact-fine">Ranges come from redrawing his shots 2,000 times at each count; the model line from refitting it on simulated shots. Both treat shots as independent reps of the same drill. The model was still getting better when the shots ran out. Fitted on ${learn[0][0]} shots and tested on the rest, it already beats his plain set rate on ${Math.round(100 * learn[0][2])}% of splits, and its edge on held-out shots keeps growing slowly up to ${learn[learn.length - 1][0]} shots. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/shots_needed.md">How it works</a></p>`;
+}
+
+
 async function select(id, { reveal = false } = {}) {
   const s = state.shots.find((d) => d.id === id);
   if (!s) return;
@@ -780,6 +833,7 @@ async function main() {
   inTimeSection();
   eyesSection();
   practiceSection();
+  shotsNeededSection();
 }
 
 main();
