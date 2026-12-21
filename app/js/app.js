@@ -1,5 +1,5 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadInTime, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
 import { createCostChart } from './views/cost.js';
@@ -521,6 +521,44 @@ async function inTimeSection() {
   }
 }
 
+// Coach follow-ups: does his head lead his push, and where do shots go when he's late?
+async function eyesSection() {
+  let d;
+  try {
+    d = await loadEyes();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  const [lk, ln] = d.short_late;
+  const [sk, sn] = d.short_set;
+  $('eyes-facts').innerHTML = `
+    <h3>His eyes beat the pass</h3>
+    <div class="fact">
+      <p class="fact-big">${d.head_on_s.toFixed(2)} s <small>his head is on the shooter</small><br>${d.puck_arrives_s.toFixed(2)} s <small>the puck gets there</small></p>
+      <p>Typical times from the start of the pass. His head points at the shooter about half a second before the puck arrives, on ${d.head_first_n} of ${d.n} reps. At that moment the puck is still about ${d.puck_off_deg}° away from the shooter, so he's reading where the pass is going, not following the puck.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${d.head_before_push_s.toFixed(2)} s <small>head turns before the push</small></p>
+      <p>His head starts to turn before his hips push on ${d.head_before_push_n} of the ${d.push_n} reps where he pushed, and reaches the shooter about ${d.head_before_shoulders_s.toFixed(2)} s ahead of his shoulders. At the shot it's typically within ${d.head_off_release_deg}° of the shooter.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">No link <small>to being set in time</small></p>
+      <p>He was set in time on ${d.set_rate_head_first}% of reps when his head turned first and ${d.set_rate_push_first}% when his push did, but that gap goes away once you allow for how much time he had and how far the pass moved across (p = ${d.p_head_first.toFixed(2)}). His read is already early. When he's late, the read isn't the slow part.</p>
+    </div>`;
+  $('slide-facts').innerHTML = `
+    <h3>When he's late, the short side opens</h3>
+    <div class="fact">
+      <p class="fact-big">${d.sliding_to_short_n} of ${d.sliding_n} <small>slides head for the short-side post</small></p>
+      <p>When he's still moving at the shot, he's almost always sliding toward the post on the shooter's side. Most of those shots still went back the other way, behind his slide (${d.behind_n} of ${d.sliding_n}).</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${pct(lk, ln)}% <small>short side when he's late</small><br>${pct(sk, sn)}% <small>when he's set</small></p>
+      <p>Shooters didn't beat his late reps by going back against the slide. They went short side, to the net he hadn't covered yet: ${lk} of ${ln} late reps against ${sk} of ${sn} set reps (p = ${d.p_short.toFixed(2)}).</p>
+    </div>
+    <p class="fact-fine">Read this one as a lean, not a rule. Counting only shots on net it's ${d.short_late_on_net[0]} of ${d.short_late_on_net[1]} against ${d.short_set_on_net[0]} of ${d.short_set_on_net[1]} (p = ${d.p_short_on_net.toFixed(2)}). On late reps his hips are also further off the puck line, which opens the short side by itself, and once that's allowed for the difference isn't clear (p = ${d.p_short_adjusted.toFixed(2)}). These are practice shooters, who may not be reading him at all. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/eyes_and_slide.md">How it was measured</a></p>`;
+  $('eyes').hidden = false;
+}
+
 const stacked = window.matchMedia('(max-width: 1180px)');
 
 async function select(id, { reveal = false } = {}) {
@@ -694,6 +732,7 @@ async function main() {
   modelSection();
   costSection();
   inTimeSection();
+  eyesSection();
 }
 
 main();
