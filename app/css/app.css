@@ -807,6 +807,25 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
 
 .pt-zero { stroke: var(--muted); stroke-dasharray: 3 4; }
 
+/* how many shots it takes */
+.sn-practice { stroke: var(--line); stroke-width: 1; opacity: 0.6; }
+
+.sn-now { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 4 4; }
+
+.sn-cursor { stroke: var(--focus); stroke-width: 1.5; pointer-events: none; }
+
+.sn-half { stroke-dasharray: 7 5; stroke-width: 2; }
+
+.k-half { display: inline-block; width: 16px; border-top: 2px dashed var(--ink); }
+
+.sn-slider { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+
+.sn-slider span { min-width: 12ch; font-variant-numeric: tabular-nums; }
+
+.sn-slider input { flex: 1; accent-color: var(--focus); }
+
+#sn-chart { touch-action: pan-y; }
+
 /* ---- layout ----------------------------------------------------------------
    One column by default, in reading order: the practice, the map, the replay,
    this shot, the findings. On a wide screen (below) the replay fills the
