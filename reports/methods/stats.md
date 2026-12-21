@@ -38,6 +38,8 @@ Shots 1 to 41 are all from the right and 42 to 81 all from the left, so shot ord
 
 **One honest sentence:** *the raw changes over the session are explained by the switch in shot side and shot mix, and after accounting for that and for tracking drift there is no evidence of within-session fatigue. The data are too few to rule out a moderate change (up to about ±1 SD over 40 shots).*
 
+The same question for the entry's own measures (readiness, push, time to set, set rate, net given away), with pass width held fixed, is in [practice_trend.md](practice_trend.md). There the bounds are tighter for the outcomes that matter: no room for his set rate to fall or for more net given away over a block.
+
 ## 4. Likely judge questions
 1. **"Isn't the session trend just fatigue?"** The raw trends are real, but they line up with the switch from right-side to left-side shots at shot 42. Within each side the slopes are flat, and no adjusted effect survives. The recovery time actually got *faster*, which is the opposite of fatigue.
 2. **"How do you know it's not tracking error?"** Bone lengths act as a built-in ruler. We remove frames where a bone changes length (2.3% of joint-frames), and we show that skeleton scale doesn't drift over the session (CI ±0.5% per 10 shots). The fatigue models also include the drift as a covariate.
