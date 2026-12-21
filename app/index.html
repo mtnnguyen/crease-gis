@@ -91,6 +91,7 @@
         <span class="key"><span class="k-angle"></span>Line from puck to centre of net</span>
         <span class="key"><span class="k-chest"></span>Way his chest faces</span>
         <span class="key" id="ghost-key" hidden><span class="k-ghost"></span>Where he should have been</span>
+        <span class="key" id="best-key" hidden><span class="k-best"></span><span id="best-key-text">His best on a similar pass</span></span>
         <span class="key">The shooter is drawn from the puck's path. Only the goalie and the puck were tracked: where he catches, carries and releases it is measured; how he skates in is not.</span>
       </p>
     </details>
@@ -183,6 +184,21 @@
           <svg class="spot-gauge" id="spot-gauge" viewBox="0 0 220 64" role="img"></svg>
           <p class="verdict-note" id="spot-note"></p>
         </article>
+        <article class="verdict wide" id="v-best" hidden>
+          <h3>Against his best on a similar pass</h3>
+          <p class="verdict-call" id="best-call"></p>
+          <p class="verdict-note" id="best-note"></p>
+          <table class="vs" id="best-table">
+            <caption class="visually-hidden">This shot against his best and his usual on the five most similar passes</caption>
+            <thead><tr><th scope="col"><span class="visually-hidden">Measure</span></th><th scope="col" class="num">This shot</th><th scope="col" class="num vs-best" id="best-col">His best</th><th scope="col" class="num">His usual</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="vs-actions">
+            <button type="button" class="toggle" id="best-show" aria-pressed="false">Show it in the replay</button>
+            <button type="button" class="link-btn" id="best-go">Watch it</button>
+          </div>
+          <p class="vs-fine">Similar passes are the five on this side with the closest shot spot, pass width and time from pass to shot. The best of five always looks good, so his usual (the middle of the five) is the fairer bar. Net below zero: he covered more than he would have from his ideal spot.</p>
+        </article>
       </div>
 
       <details class="numbers" id="numbers">
@@ -264,6 +280,18 @@
           <div class="model-facts" id="eyes-facts"></div>
           <div class="model-facts" id="slide-facts"></div>
         </div>
+      </section>
+
+      <section class="pane model" id="own" data-tab="Against his best" aria-labelledby="own-title" hidden>
+        <div class="pane-head">
+          <h2 id="own-title">Against his own best on the same pass</h2>
+        </div>
+        <p class="model-lede">Every rep next to the reps where the shooters gave him nearly the same look: same side, a shot from about the same spot, a pass about as wide, and about as much time. No other goalie comes into it. Pick a rep to watch it with his best on that look drawn beside him.</p>
+        <div class="model-grid eyes-grid">
+          <div class="model-facts" id="own-facts"></div>
+          <div class="model-facts" id="own-why"></div>
+        </div>
+        <div class="cost-reps" id="own-reps"></div>
       </section>
 
       <section class="pane model" id="practice" data-tab="Fatigue" aria-labelledby="practice-title" hidden>

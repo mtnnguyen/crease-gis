@@ -462,6 +462,11 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .k-chest { border-top: 2px solid var(--ink-2); height: 0 !important; }
 
 .band-key span.k-ghost { width: 11px; height: 11px; border-radius: 50%; background: rgba(61, 143, 224, 0.6); }
+.band-key span.k-best { width: 11px; height: 11px; border-radius: 50%; background: rgba(217, 130, 43, 0.75); }
+
+.mark-best { border-left-color: #e3964a; border-left-style: dashed; }
+
+.mark-best span { transform: translateX(-50%); top: auto; bottom: -14px; color: #f0aa66; }
 
 .note { display: block; font-weight: 500; font-size: 11.5px; color: var(--bad); }
 
@@ -492,6 +497,29 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .verdict-expect { font-size: 13.5px; color: var(--ink-2); padding-top: 10px; border-top: 1px solid var(--line); }
 
 .verdict-expect b { color: var(--ink); }
+
+/* this shot against his best on a similar pass */
+.verdict.wide { grid-column: 1 / -1; }
+
+.vs { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+.vs th, .vs td { padding: 4px 6px 4px 0; text-align: left; border-top: 1px solid var(--line); font-weight: 500; }
+
+.vs thead th { border-top: 0; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+
+.vs .num { text-align: right; }
+
+.vs tbody th { color: var(--ink-2); }
+
+.vs td { color: var(--ink); }
+
+.vs .vs-best, .vs td.vs-best { color: #f0aa66; }
+
+.vs td.vs-off { color: #ff8a52; font-weight: 700; }
+
+.vs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.vs-fine { color: var(--muted); font-size: 12px; }
 
 .expect-bar { display: block; height: 6px; margin-bottom: 8px; background: var(--plate); border-radius: 2px; overflow: hidden; }
 
@@ -1031,3 +1059,5 @@ main.theatre { display: flex; flex-direction: column; gap: 20px; }
 @media (min-width: 1181px) and (min-height: 640px) and (prefers-reduced-motion: reduce) {
   .rail, .dock, .views, .phase, .findings { transition: none; }
 }
+
+#best-show[aria-pressed='true'] { background: #b86a1f; border-color: #d9822b; }
