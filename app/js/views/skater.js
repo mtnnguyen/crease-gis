@@ -24,7 +24,9 @@
 // pointing where the shot went: low for a shot along the ice, up at the
 // shoulder for one under the bar.
 //
-// He shoots left (the most common hand in the NHL). Local frame: w is the way
+// He shoots left on every rep. The data doesn't say which way the shooter
+// shoots and the puck's path doesn't show it, so the hand is drawn: left is
+// the most common in the NHL. Local frame: w is the way
 // his chest faces, u is to his right, z is up. While he shoots, u points from
 // the release point to the target; while he skates, w points the way he moves.
 // Units are feet and seconds, as in the rest of the replay.
