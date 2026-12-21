@@ -62,7 +62,7 @@ export const METRICS = {
   },
   threat: {
     label: 'Shot threat', plain: 'How dangerous the shot was', unit: '', worse: 1, dp: 0, map: true,
-    help: 'How dangerous the shot was from where and how it was taken. Higher is harder to stop.',
+    help: 'How hard the play made this shot for him, scored against the other shots in this practice: how quickly the puck reached him, how far he had to move to his spot, and how much the pass changed the angle, weighted equally. Higher is harder.',
   },
   readiness: {
     label: 'Readiness', plain: 'Readiness score', unit: '', worse: -1, dp: 0, map: true,
