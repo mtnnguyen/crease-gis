@@ -1,9 +1,10 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
 import { createCostChart } from './views/cost.js';
 import { createExpectedChart } from './views/expected.js';
+import { createInTimeChart } from './views/intime.js';
 import { createIceMap } from './views/icemap.js';
 import { renderShooterView } from './views/shooterview.js';
 
@@ -17,6 +18,8 @@ let iceMap;
 let xrChart = null;
 let xcChart = null;
 let costShots = null;
+let itChart = null;
+let itShots = null;
 let replay = null;
 let pendingTrack = null;
 let colour = () => '#c9d1da';
@@ -25,6 +28,15 @@ function sessionLine() {
   const { goalie, session_date: d, n_shots: n } = state.meta;
   const date = d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   $('session-line').textContent = `Goalie ${goalie ?? ''}, practice on ${date}. ${n} shots, all off a pass from behind the net.`;
+}
+
+// Net in square inches, said the way a coach would: against a blocker face (8 x 15 in).
+function blockers(in2) {
+  const b = in2 / 120;
+  if (b < 0.4) return 'less than half a blocker face';
+  if (b < 0.75) return 'about half a blocker face';
+  if (b < 1.25) return 'about a blocker face';
+  return `about ${(Math.round(b * 2) / 2).toString()} blocker faces`;
 }
 
 const pct = (k, n) => (n ? Math.round((k / n) * 100) : 0);
@@ -102,7 +114,7 @@ function takeaways() {
     cards.push(`<article class="takeaway">
       <h2>${lateV > setV ? 'Being late costs him net' : 'Being late did not cost him net'}</h2>
       <p>${key === 'gap'
-        ? 'Extra net the shooter could see, compared with him standing in the ideal spot. The whole net is 3,456 sq in.'
+        ? 'Extra net the shooter could see, compared with him standing in the ideal spot. A blocker face (8 by 15 in) is 120 sq in.'
         : 'Average share of the net the shooter could see when the puck left the stick.'}</p>
       ${bars([
         ['Set in time', setV, `${Math.round(setV)}${unit}`, 'var(--good)'],
@@ -296,9 +308,9 @@ function verdicts(s) {
       <text class="sg-lab" x="14" y="60">Far post</text><text class="sg-lab" x="110" y="60" text-anchor="middle">On the line</text><text class="sg-lab" x="206" y="60" text-anchor="end">Near post</text>`;
     g.setAttribute('aria-label', spot.textContent);
     const notes = [];
-    if (off >= 0.25) notes.push(`Off the line toward the ${c > 0 ? 'near' : 'far'} post${c < 0 ? ', so he slid past it' : ''}.`);
+    if (off >= 0.25) notes.push(`Off the line toward the ${c > 0 ? 'near' : 'far'} post${c < 0 ? ', so he slid past it and left the short side open' : ''}.`);
     if (Number.isFinite(s.depth_err) && Math.abs(s.depth_err) >= 0.3) notes.push(`${Math.abs(s.depth_err).toFixed(1)} ft ${s.depth_err > 0 ? 'further out than' : 'deeper than'} his usual depth.`);
-    if (Number.isFinite(s.gap) && s.gap > 0.5) notes.push(`That gave away about ${Math.round((s.gap / 100) * 3456)} square inches of net.`);
+    if (Number.isFinite(s.gap) && s.gap > 0.5) notes.push(`That gave away ${blockers((s.gap / 100) * 3456)} of net (${Math.round((s.gap / 100) * 3456)} sq in).`);
     $('spot-note').textContent = notes.join(' ') || 'Right where he should be for this shot.';
   } else {
     spot.textContent = '—';
@@ -456,6 +468,59 @@ async function costSection() {
   }
 }
 
+// Can he get there in time: the time the play gives him against the time he needs.
+const secs = (v) => `${v.toFixed(2)} s`;
+
+function inTimeThisShot(id) {
+  const box = $('it-shot');
+  const s = itShots?.get(id);
+  if (!box || !s) return;
+  const [, puck, best, usual, set, , , , dist, ft, why] = s;
+  const left = puck - usual;
+  const ended = set ? 'He was set in time.' : why === 'still moving' ? 'He was still sliding at the shot.' : 'He stopped, but off the angle line.';
+  const call = left >= 0 ? `${secs(left)} to spare at his usual pace` : best <= puck ? `${secs(-left)} short at his usual pace, in reach only at his best` : 'out of reach even at his best';
+  box.innerHTML = `
+    <p class="fact-big">${secs(puck)} <small>the play gave him</small><br>${secs(usual)} <small>he needed at his usual pace</small></p>
+    <p>${shotLabel(id)}: a ${ft.toFixed(1)} ft pass that left his spot ${dist.toFixed(1)} ft away. At his best he needed ${secs(best)}, so this was ${call}. ${ended}</p>`;
+}
+
+async function inTimeSection() {
+  let d;
+  try {
+    d = await loadInTime();
+  } catch (err) {
+    return;   // no output yet: leave the section hidden
+  }
+  itShots = new Map(d.shots.map((r) => [r[0], r]));
+  $('intime').hidden = false;
+  itChart = createInTimeChart($('it-chart'), $('it-tip'), d, {
+    label: shotLabel,
+    onPick: (id) => {
+      select(id);
+      $('shot-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+  });
+  const inReach = d.counts['in reach'];
+  const best = d.counts['only at his best'];
+  const out = d.counts['out of reach'][0];
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  $('intime-facts').innerHTML = `
+    <div class="fact">
+      <p class="fact-big">${inReach[0]} of ${d.n} <small>in reach at his usual pace</small></p>
+      <p>${out === 0 ? 'No pass was out of reach for his best push.' : `${out} were out of reach even at his best.`} ${best[0]} needed better than his usual (90% interval ${best[1]} to ${best[2]}). At his best he could have been set before the shooter had the puck on ${d.catch_at_best === 1 ? 'every pass' : `${pct(d.catch_at_best)} of passes`}.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${secs(d.spare['still moving'])} <small>spare when still sliding</small><br>${secs(d.spare['off angle'])} <small>when he stopped off the line</small></p>
+      <p>Median spare time on his ${d.n_late} late reps. The ${d.late_reason['still moving']} sliding reps were tight. The ${d.late_reason['off angle']} off-the-line reps had the time: he got there and stopped in the wrong spot. Wide passes don't come faster, they need more travel, so his spare time drops from ${secs(d.spare.short)} to ${secs(d.spare.wide)}.</p>
+    </div>
+    <div class="fact" id="it-shot"></div>
+    <p class="fact-fine">His usual clock is a little quick: on reps he made, the real move took ${secs(d.calibration_s)} longer. Slowed by that much, all ${d.late_reason['off angle']} off-the-line reps are still in reach and ${d.slowed_in_reach['still moving']} of ${d.late_reason['still moving']} sliding ones. It says whether the time was there, not whether he'll use it: as a predictor of being set it ranks reps worse than pass width (AUC ${d.auc.margin.toFixed(2)} vs ${d.auc.width.toFixed(2)}). One goalie, one practice. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/in_time.md">How it works</a></p>`;
+  if (state.selected) {
+    itChart.setSelected(state.selected);
+    inTimeThisShot(state.selected);
+  }
+}
+
 // Coach follow-ups: does his head lead his push, and where do shots go when he's late?
 async function eyesSection() {
   let d;
@@ -510,6 +575,8 @@ async function select(id, { reveal = false } = {}) {
   xrChart?.setSelected(id);
   xcChart?.setSelected(id, shotLabel(id));
   costThisShot(id);
+  itChart?.setSelected(id);
+  inTimeThisShot(id);
   refresh();
   const row = $('reps').querySelector(`tr[data-id="${id}"]`);
   if (row) row.scrollIntoView({ block: 'nearest' });
@@ -664,6 +731,7 @@ async function main() {
   if (start) select(start.id);
   modelSection();
   costSection();
+  inTimeSection();
   eyesSection();
 }
 
