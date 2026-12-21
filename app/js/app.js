@@ -727,16 +727,22 @@ function ownThisShot(id) {
   const s = state.shots.find((x) => x.id === id);
   const k = s ? outcome(s) : null;
   const call = $('best-call');
+  // Lead with his usual on the same look: the best of five always looks good,
+  // and against a best below zero the gap reads bigger than the rep was.
   const diff = gap - bGap;
+  const overUsual = gap - uGap;
   if (diff <= 25 && k === 'set') {
     call.textContent = 'As good as his best';
     call.dataset.tone = 'set';
   } else if (diff <= 25) {
     call.textContent = 'Late, but no more net';
     call.dataset.tone = 'off';
+  } else if (overUsual <= 25) {
+    call.textContent = 'About his usual';
+    call.dataset.tone = k === 'set' ? 'set' : 'off';
   } else {
-    call.textContent = `+${Math.round(diff)} sq in vs shot ${bn}`;
-    call.dataset.tone = diff > 120 ? 'late' : 'off';
+    call.textContent = `+${Math.round(overUsual)} sq in vs his usual`;
+    call.dataset.tone = overUsual > 120 ? 'late' : 'off';
   }
   const w = Math.abs(dW) < 0.5 ? 'about as wide' : `${Math.abs(dW).toFixed(1)} ft ${dW > 0 ? 'narrower' : 'wider'}`;
   const t = Math.abs(dT) < 0.05 ? 'about the same time to shoot' : `${Math.abs(dT).toFixed(2)} s ${dT > 0 ? 'less' : 'more'} time to shoot`;
