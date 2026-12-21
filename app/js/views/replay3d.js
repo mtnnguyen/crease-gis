@@ -188,6 +188,11 @@ export function createReplay(ui) {
   const ghost = createGoalie(scene, { ghost: true });
   ghost.visible = false;
 
+  // his best rep on a similar pass, see-through in amber, started at the same moment of the pass
+  const rival = createGoalie(scene, { ghost: true, color: 0xe07f1f, opacity: 0.45 });
+  rival.visible = false;
+  let cmp = null;          // { tr, setAt } or null
+
   const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.083, 24), new THREE.MeshStandardMaterial({ color: 0x111111 }));
   scene.add(puck);
   const trailGeo = new THREE.BufferGeometry();
@@ -250,11 +255,12 @@ export function createReplay(ui) {
 
   // Smooth curve through the tracked frames (Catmull-Rom): it passes through
   // every tracked position, without the corners straight lines leave at 30 Hz.
-  function joint(i, f, k) {
-    const a = track.j[Math.max(i - 1, 0)];
-    const b = track.j[i];
-    const c = track.j[Math.min(i + 1, n - 1)];
-    const d = track.j[Math.min(i + 2, n - 1)];
+  function joint(i, f, k, tr = track) {
+    const m1 = tr.t.length - 1;
+    const a = tr.j[Math.max(i - 1, 0)];
+    const b = tr.j[i];
+    const c = tr.j[Math.min(i + 1, m1)];
+    const d = tr.j[Math.min(i + 2, m1)];
     const f2 = f * f;
     const f3 = f2 * f;
     const out = [0, 0, 0];
@@ -357,7 +363,32 @@ export function createReplay(ui) {
     shotLine.visible = t >= 0;
     target.visible = t >= 0;
     ghost.visible = !!track.ghost && t >= -0.02;
+    poseRival(t);
     updateReadout(t, i);
+  }
+
+  // The comparison rep at the same time after the pass as this one. Before
+  // its clip starts or after it ends, it holds its first or last frame.
+  function poseRival(t) {
+    rival.visible = !!cmp;
+    if (!cmp) return;
+    const tr = cmp.tr;
+    const m = tr.t.length;
+    const tc = t - track.t[track.pass ?? 0] + tr.t[tr.pass ?? 0];
+    let i = 0;
+    while (i < m - 2 && tr.t[i + 1] <= tc) i += 1;
+    const f = Math.min(1, Math.max(0, (tc - tr.t[i]) / ((tr.t[i + 1] - tr.t[i]) || 1)));
+    const J = [];
+    for (let k = 0; k < 19; k += 1) J.push(joint(i, f, k, tr));
+    const [nx, ny] = facing(J);
+    rival.update(J.map(([x, y, z]) => v3(x, y, z)), v3(nx, ny, 0));
+  }
+
+  // fractional frame index of this clip at time t
+  function indexAt(t) {
+    let i = 0;
+    while (i < n - 2 && track.t[i + 1] <= t) i += 1;
+    return i + Math.min(1, Math.max(0, (t - track.t[i]) / ((track.t[i + 1] - track.t[i]) || 1)));
   }
 
   // Low saves near his feet: draw the (untracked) stick blade through the
@@ -555,6 +586,10 @@ export function createReplay(ui) {
       ['Catch', track.rec, 'mark-catch'],
     ];
     if (track.pass > 0) items.push(['Pass', track.pass, 'mark-pass']);
+    if (cmp && Number.isFinite(cmp.setAt)) {
+      const at = track.t[track.pass ?? 0] + cmp.setAt;
+      if (at >= track.t[0] && at <= track.t[n - 1]) items.push([cmp.label ?? 'Best set', indexAt(at), 'mark-best']);
+    }
     for (const [label, idx, cls] of items) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -661,6 +696,7 @@ export function createReplay(ui) {
   return {
     load(tr) {
       track = tr;
+      cmp = null;
       n = tr.t.length;
       pause();
       scrub.max = n - 1;
@@ -695,5 +731,13 @@ export function createReplay(ui) {
     setSpeed,
     setView,
     loading(text) { msg.textContent = text; msg.hidden = false; },
+    // Show another rep beside this one (null to clear). setAt: seconds from
+    // the pass to when that rep was set, marked on the timeline.
+    compare(tr, { setAt = null, label = null } = {}) {
+      cmp = tr ? { tr, setAt, label } : null;
+      if (tr) rival.fit(shinLength(tr));
+      if (track) drawMarks();
+      dirty = true;
+    },
   };
 }

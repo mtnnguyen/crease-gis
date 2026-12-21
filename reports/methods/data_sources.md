@@ -35,6 +35,7 @@ These are calculations on the tracking. The choices behind them are stated and t
 - **Glove side**: not in the data. We take his left hand as the glove because his left wrist is higher at the release on 90% of reps. Every glove side and blocker side label rests on this.
 - **One-timer**: puck released within 0.1 s of the catch.
 - **Shot Threat and Readiness**: indexes of our own, each an equal-weight mix of measures, scored against his other reps (50 is a typical rep for him).
+- **Similar passes and his best rep on one**: the five reps on the same side closest in shot spot, pass width and time from pass to shot, each scaled by its spread. Five is our call; three and seven give the same result ([own_best.md](own_best.md)).
 - **Expected ready, expected cost, can he get there in time, scoring chance, hot spots**: models fitted on this one practice. Each note says how well they hold up on held-out shots.
 
 ## Drawn for the replay
@@ -45,4 +46,5 @@ These make the replay look right and feed no number on the site or in the findin
 - **The goalie's gear.** Mask, pads, blocker, glove and skates are hung off his tracked joints. Ankles and knees are held at least a few inches off the ice so skates and pads don't sink into it; in the raw data the ankle joints sit a median 2.6 in off the ice and are below it on about a fifth of samples.
 - **The goalie's stick.** Not tracked. On low saves the blade is placed at the contact point.
 - **The puck path at a save.** The replay uses every other frame (30 Hz). On a save the path is drawn through the contact point found in the full 60 Hz puck data (`contact.py`), so the turn happens where the tracking shows it.
+- **His best rep on a similar pass (amber goalie).** That rep's own tracked joints, placed in this rep's replay and started at the same moment of the pass. It is a different play: the shot spot, pass and time to shoot differ a little (median 3.5 ft, 2 ft and 0.18 s).
 - **The net and rink.** NHL sizes (6 by 4 ft net, goal line at x = 89 ft, as in SPL's coordinates).

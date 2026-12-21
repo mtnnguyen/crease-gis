@@ -1,5 +1,5 @@
 import {
-  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadPractice, loadShots, loadSilhouettes, loadTrack,
+  CARD_GROUPS, MAP_ORDER, METRICS, badness, describeArea, fmt, has, loadCost, loadExpected, loadEyes, loadInTime, loadOwnBest, loadPractice, loadShots, loadSilhouettes, loadTrack,
   mean, ramp, scaler, sideLabel, worseThan,
 } from './core/data.js';
 import { safeArea, showMap, showShot, theatre, wireLayout } from './layout.js';
@@ -23,6 +23,8 @@ let costShots = null;
 let itChart = null;
 let itShots = null;
 let replay = null;
+let own = null;            // his best on a similar pass: summary and rows by shot id
+let compareOn = false;     // draw that rep in the replay
 let pendingTrack = null;
 let colour = () => '#c9d1da';
 
@@ -605,6 +607,166 @@ async function practiceSection() {
 }
 
 
+// His best rep on a similar pass. Row layout from own_best.py: id, best id,
+// best set, any similar set, similar ids, similar set count, match (release ft,
+// width ft, clock s), set from pass (this, best), then [this, best, usual] for
+// head on shooter, push start, hardest push, hip speed at the shot, offset from
+// the puck line (ft, + short side), net given away, beat-the-pass margin.
+const OWN = { head: 11, push: 12, peak: 13, hips: 14, line: 15, gap: 16, btp: 17 };
+const seqOf = (id) => state.shots.find((r) => r.id === id)?.seq ?? id.split('_').pop();
+
+function lineText(ft) {
+  if (!Number.isFinite(ft)) return '—';
+  const inch = Math.round(Math.abs(ft) * 12);
+  if (inch < 1) return 'on it';
+  return ft < 0 ? `${inch} in past` : `${inch} in short`;
+}
+
+function readyText(v) {
+  if (!Number.isFinite(v)) return '—';
+  return v > 0 ? `${v.toFixed(2)} s early` : `${Math.abs(v).toFixed(2)} s late`;
+}
+
+function ownThisShot(id) {
+  const card = $('v-best');
+  const r = own?.rows.get(id);
+  if (!r) { card.hidden = true; return; }
+  card.hidden = false;
+  const [, bestId, bestSet, , , simSet, dRel, dW, dT] = r;
+  const bn = seqOf(bestId);
+  const [gap, bGap, uGap] = r[OWN.gap];
+  const s = state.shots.find((x) => x.id === id);
+  const k = s ? outcome(s) : null;
+  const call = $('best-call');
+  const diff = gap - bGap;
+  if (diff <= 25 && k === 'set') {
+    call.textContent = 'As good as his best';
+    call.dataset.tone = 'set';
+  } else if (diff <= 25) {
+    call.textContent = 'Late, but no more net';
+    call.dataset.tone = 'off';
+  } else {
+    call.textContent = `+${Math.round(diff)} in² vs shot ${bn}`;
+    call.dataset.tone = diff > 120 ? 'late' : 'off';
+  }
+  const w = Math.abs(dW) < 0.5 ? 'about as wide' : `${Math.abs(dW).toFixed(1)} ft ${dW > 0 ? 'narrower' : 'wider'}`;
+  const t = Math.abs(dT) < 0.05 ? 'about the same time to shoot' : `${Math.abs(dT).toFixed(2)} s ${dT > 0 ? 'less' : 'more'} time to shoot`;
+  $('best-note').textContent = `Shot ${bn} is his best of the five most similar passes: shot from ${dRel.toFixed(1)} ft away, a pass ${w}, ${t}. ${bestSet
+    ? `He was set in time on ${simSet} of the five.` : 'He was set in time on none of the five, so this is just the one that gave away the least net.'}`;
+  $('best-col').textContent = `Shot ${bn}`;
+  const rows = [
+    ['Head on the shooter', OWN.head, (v) => `${v.toFixed(2)} s`, 'after the pass'],
+    ['Push started', OWN.push, (v) => `${v.toFixed(2)} s`, 'after the pass'],
+    ['Hardest push', OWN.peak, (v) => `${v.toFixed(1)} ft/s`],
+    ['Hips at the shot', OWN.hips, (v) => `${v.toFixed(1)} ft/s`],
+    ['Against the puck line', OWN.line, lineText],
+    ['Ready', OWN.btp, readyText],
+    ['Net given away', OWN.gap, (v) => in2(v)],
+  ];
+  const cell = (f, v) => (Number.isFinite(v) ? f(v) : '—');
+  $('best-table').tBodies[0].innerHTML = rows.map(([label, j, f]) => {
+    const [a, b, u] = r[j];
+    // flag this shot where it is clearly worse than both his best and his usual
+    let off = false;
+    if (j === OWN.gap) off = a - Math.min(b, u) > 60;
+    if (j === OWN.btp) off = a < 0 && b > 0;
+    if (j === OWN.line) off = Math.abs(a) > Math.max(Math.abs(b), Math.abs(u)) + 0.25;
+    if (j === OWN.push || j === OWN.head) off = a - Math.max(b, u) > 0.1;
+    if (j === OWN.hips) off = a >= 3 && b < 3;
+    return `<tr><th scope="row">${label}</th><td class="num${off ? ' vs-off' : ''}">${cell(f, a)}</td><td class="num vs-best">${cell(f, b)}</td><td class="num">${cell(f, u)}</td></tr>`;
+  }).join('');
+  $('best-show').textContent = compareOn ? `Hide shot ${bn} in the replay` : `Show shot ${bn} in the replay`;
+  $('best-go').textContent = `Watch shot ${bn}`;
+  $('best-go').dataset.id = bestId;
+  $('best-key-text').textContent = `Shot ${bn}, his best on a similar pass, started at the same moment of the pass. Dashed mark: when he was set on it`;
+}
+
+// Draw the best similar rep in the replay beside this one.
+async function showCompare(id) {
+  const r = own?.rows.get(id);
+  $('best-key').hidden = !(compareOn && r);
+  if (!replay) return;
+  if (!compareOn || !r) { replay.compare(null); return; }
+  try {
+    const tr = await loadTrack(r[1]);
+    if (state.selected !== id || !compareOn) return;
+    replay.compare(tr, { setAt: r[10], label: `Shot ${seqOf(r[1])} set` });
+  } catch (err) {
+    replay.compare(null);
+  }
+}
+
+async function ownSection() {
+  let d;
+  try {
+    d = await loadOwnBest();
+  } catch (err) {
+    return;   // no output yet: leave the section and the card hidden
+  }
+  own = { ...d.summary, rows: new Map(d.shots.map((r) => [r[0], r])) };
+  const S = own;
+  const [cPush, pPush] = S.corr.push_start_s;
+  const [cPeak, pPeak] = S.corr.peak_hip_speed_fps;
+  const [cHead] = S.corr.head_on_shooter_s;
+  const [cLine, pLine] = S.corr.angle_offset_short_ft;
+  const [cDist] = S.corr.distance_to_spot_ft;
+  const st = S.still;
+  $('own-facts').innerHTML = `
+    <h3>He has already done it</h3>
+    <div class="fact">
+      <p class="fact-big">${S.late_best_set} of ${S.n_late} <small>late reps have a set rep on a similar pass</small></p>
+      <p>On every rep where he wasn't set in time, one of the five most similar passes in the same practice was one he beat. So the bar for each of those reps is one he has already cleared in the same drill.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">${in2(S.late_extra_vs_usual_in2)} <small>more than his usual on the same look</small></p>
+      <p>Median extra net his late reps gave away against the middle of their five similar passes (${in2(S.late_extra_vs_best_in2)} against the best of the five, which flatters the comparison). On the reps where he was set it was ${in2(S.set_extra_vs_usual_in2)}.</p>
+    </div>
+    <p class="fact-fine">Similar passes: same side of the net, then the closest five by shot spot, pass width and time from pass to shot, each scaled by its spread. Typical match: shot taken ${S.match.release_ft} ft away, pass ${S.match.width_ft} ft wider or narrower, ${S.match.clock_s.toFixed(2)} s more or less time. How often he was set on those five ranks his reps better than five random reps from the same side (AUC ${S.auc.toFixed(2)} vs ${S.auc_random.toFixed(2)}, p = ${S.auc_p.toFixed(3)}), so similar looks do play alike.</p>`;
+  $('own-why').innerHTML = `
+    <h3>What changes on his bad reps: the stop</h3>
+    <div class="fact">
+      <p class="fact-big">The stop <small>not the start or the push</small></p>
+      <p>Each rep against his usual on the same look. Stopping further past the puck line than usual goes with giving away more net (Spearman ${Math.abs(cLine).toFixed(2)} between how far past and the extra net, adjusted p = ${pLine.toFixed(3)}): past the line toward the far post, the short side opens. Starting his push later than usual (${cPush.toFixed(2)}, p = ${pPush.toFixed(2)}), pushing softer (${cPeak.toFixed(2)}, p = ${pPeak.toFixed(2)}), getting his head round later (${cHead.toFixed(2)}) or starting further from his spot (${cDist.toFixed(2)}) show no clear link.</p>
+    </div>
+    <div class="fact">
+      <p class="fact-big">+${st.push_start_s[0].toFixed(2)} s <small>later push on the ${st.push_start_s[2]} still-sliding reps</small></p>
+      <p>The reps where he was still moving at the shot started their push a touch later than his usual on the same look and his hips were ${st.hip_speed_release_fps[0].toFixed(1)} ft/s faster at the shot. With ${st.push_start_s[2]} reps neither is clear (p = ${st.push_start_s[1].toFixed(2)} and ${st.hip_speed_release_fps[1].toFixed(2)}).</p>
+    </div>
+    <p class="fact-fine">Net given away is partly built from where he stops, so part of the link with the stop is expected. The useful part is the other side: on the same pass, his bad reps don't start later or push softer than his good ones. Holds with three or seven similar passes instead of five. One goalie, one practice. <a href="https://github.com/mtnnguyen/crease-gis/blob/main/reports/methods/own_best.md">How it works</a></p>`;
+
+  const late = d.shots.filter((r) => r[OWN.btp][0] <= 0)
+    .sort((p, q) => (q[OWN.gap][0] - q[OWN.gap][1]) - (p[OWN.gap][0] - p[OWN.gap][1])).slice(0, 6);
+  $('own-reps').innerHTML = `
+    <h3 class="cost-reps-title">Late reps furthest from his best on the same look</h3>
+    <ol class="cost-list">${late.map((r) => `
+      <li><button type="button" data-id="${r[0]}">
+        <span class="cl-shot">${shotLabel(r[0])} against shot ${seqOf(r[1])}</span>
+        <span class="cl-detail">${lineText(r[OWN.line][0])} the line vs ${lineText(r[OWN.line][1])}</span>
+        <span class="cl-num">${in2(r[OWN.gap][0])} <small>vs ${in2(r[OWN.gap][1])}</small></span>
+      </button></li>`).join('')}
+    </ol>`;
+  $('own-reps').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-id]');
+    if (!b) return;
+    compareOn = true;
+    $('best-show').setAttribute('aria-pressed', 'true');
+    select(b.dataset.id);
+    showShot();
+  });
+  $('own').hidden = false;
+  $('best-show').addEventListener('click', () => {
+    compareOn = !compareOn;
+    $('best-show').setAttribute('aria-pressed', String(compareOn));
+    ownThisShot(state.selected);
+    showCompare(state.selected);
+  });
+  $('best-go').addEventListener('click', (e) => select(e.currentTarget.dataset.id));
+  if (state.selected) {
+    ownThisShot(state.selected);
+    showCompare(state.selected);
+  }
+}
+
 async function select(id, { reveal = false } = {}) {
   const s = state.shots.find((d) => d.id === id);
   if (!s) return;
@@ -621,6 +783,7 @@ async function select(id, { reveal = false } = {}) {
   costThisShot(id);
   itChart?.setSelected(id);
   inTimeThisShot(id);
+  ownThisShot(id);
   refresh();
   const row = $('reps').querySelector(`tr[data-id="${id}"]`);
   if (row) row.scrollIntoView({ block: 'nearest' });
@@ -630,6 +793,7 @@ async function select(id, { reveal = false } = {}) {
     if (state.selected !== id) return;
     iceMap.setTrack(track);
     if (replay) replay.load(track); else pendingTrack = track;
+    showCompare(id);
   } catch (err) {
     replay?.loading('Could not load the replay for this shot.');
   } finally {
@@ -745,7 +909,10 @@ async function startReplay() {
       setSpeed: state.meta.set_speed_fps ?? 3,
       safeArea,
     });
-    if (pendingTrack) replay.load(pendingTrack);
+    if (pendingTrack) {
+      replay.load(pendingTrack);
+      if (state.selected) showCompare(state.selected);
+    }
   } catch (err) {
     $('stage-msg').textContent = 'The 3D replay needs WebGL and a network connection. The map, shooter view and numbers still work.';
     $('replay').classList.add('is-off');
@@ -779,6 +946,7 @@ async function main() {
   costSection();
   inTimeSection();
   eyesSection();
+  ownSection();
   practiceSection();
 }
 
