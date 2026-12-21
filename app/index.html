@@ -278,6 +278,27 @@
           <div class="model-facts" id="practice-facts"></div>
         </div>
       </section>
+
+      <section class="pane model" id="shots" data-tab="Shots needed" aria-labelledby="shots-title" hidden>
+        <div class="pane-head">
+          <h2 id="shots-title">How many shots does it take to rate a goalie?</h2>
+        </div>
+        <p class="model-lede">Everything on this page comes from one practice of 73 shots. The shaded ranges show how far each number could still move, and how they narrow as shots are added. Past 73 they are projected from this practice: they assume his next shots look like these ones. Move across the chart or use the slider.</p>
+        <div class="model-grid">
+          <figure class="model-chart">
+            <svg id="sn-chart" class="xr-chart" role="img" aria-labelledby="sn-desc"><desc id="sn-desc">How sure each measure is against the number of shots, out to 400: the range his set rate could still fall in, the range for the extra net he gives away when not set, and the chance the model finds the wide-pass effect for a goalie like him and one half as affected</desc></svg>
+            <label class="sn-slider"><span id="sn-readout">73 shots</span>
+              <input type="range" id="sn-range" min="10" max="400" step="1" value="73" aria-describedby="sn-readout">
+            </label>
+            <figcaption class="xr-key">
+              <span class="key"><span class="k-band"></span>90% range</span>
+              <span class="key"><span class="k-curve"></span>This practice's value, or a goalie as affected as him</span>
+              <span class="key"><span class="k-half"></span>A goalie half as affected</span>
+            </figcaption>
+          </figure>
+          <div class="model-facts" id="shots-facts"></div>
+        </div>
+      </section>
     </div>
   </div>
   <div class="scrim" id="scrim" hidden></div>
