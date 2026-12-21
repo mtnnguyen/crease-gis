@@ -24,6 +24,7 @@ from .warehouse import add_derived, connect
 DERIVED = REPO_ROOT / "data" / "derived"
 REPORTS = REPO_ROOT / "reports"
 NET_IN2 = 3456
+BLOCKER_IN2 = 8 * 15
 HOT, COLD, NS = "#d4510f", "#1f5f9e", "#c3ccd6"
 
 
@@ -58,6 +59,22 @@ def budget_numbers() -> dict:
     tb = pd.read_csv(path)
     return {"read_long": tb.read_s[tb.wide_pass].mean(), "read_short": tb.read_s[~tb.wide_pass].mean(),
             "push_eff": tb.push_efficiency.median()}
+
+
+def check_numbers() -> dict:
+    """Short side, push vs stop and patience from coach_checks.py, if it has run."""
+    path = REPORTS / "methods" / "coach_checks.csv"
+    keys = {
+        "short_open": "short-side net opened (in²), reps >1 degree past the line",
+        "far_closed": "far-side net closed (in², negative = covered), same reps",
+        "hard_extra": "inches past the line, top two thirds minus softest third",
+        "down_at_release": "down_at_release",
+        "drop_s": "drop_after_release_s",
+    }
+    if not path.exists():
+        return {k: np.nan for k in keys}
+    c = pd.read_csv(path).set_index("measure").value
+    return {k: c.get(m, np.nan) for k, m in keys.items()}
 
 
 def numbers() -> dict:
@@ -103,6 +120,7 @@ def numbers() -> dict:
         "late_cluster_inner": int(((d.late_s_cluster == "hot") & (d.rink_zone == "inner slot")).sum()),
         **sql_numbers(),
         **budget_numbers(),
+        **check_numbers(),
     }
 
 
@@ -224,26 +242,25 @@ def html(n: dict) -> str:
         passes): his push runs at {pct(n['push_eff'])} of his best. Still sliding at the release, he gives away
         {n['moving_gap']:.0f} in² against {n['set_gap']:.0f} in² when set.</p>
         <p class="meta"><b>Watch:</b> {n['clips_moving']}. <b>Drill:</b> corner-to-slot T-push. Shooter between the dots
-        18 to 22 ft out, goalie sealed on the post. One push to the shooter's line, stopped before the puck arrives.
-        Target: set before the catch on 7 of 10.</p>
+        18 to 22 ft out, goalie sealed on the post. One full push to the shooter's line and a clean stop on it
+        before the puck arrives. Target: 7 of 10.</p>
       </li>
       <li>
-        <h3>Stop on the line: he over-slides</h3>
-        <p>Against his usual depth, almost all the net he gives away comes from the angle. He stops {n['slide_in']:.1f} in past the line toward
+        <h3>Stop on the line: sliding past it opens the short side</h3>
+        <p>He stops {n['slide_in']:.1f} in past the line toward
         the far post on average (95% CI {n['slide_lo']:.1f} to {n['slide_hi']:.1f} in), and {n['big_far']} of his
-        {n['big_n']} reps more than 1 degree off went past it on the far-post side. Within half a degree costs almost
-        nothing; past 2 degrees costs about 270 in².</p>
+        {n['big_n']} reps more than 1 degree off went past it, opening {n['short_open'] / BLOCKER_IN2:.1f} blocker
+        faces (8 x 15 in) of short side. Harder pushes slide {n['hard_extra']:.1f} in further.</p>
         <p class="meta"><b>Watch:</b> {n['clips_slide']}. <b>Drill:</b> angle line with a hard stop. Tape or laser line
         from a shooter spot to the centre of the net; stop with the belly button on the line and the lead edge
-        driven in. Standard: within 1 degree, about 4 in at the hips.</p>
+        driven in. Standard: within 1 degree, about 4 in at the hips, at full push speed.</p>
       </li>
       <li>
-        <h3>Match his depth on the blocker side</h3>
-        <p>For the same look he plays {n['depth_in']:.0f} in closer to his goal line on the blocker side, and
-        the difference is worth {n['side_cost']:.0f} in² of net per shot.</p>
-        <p class="meta"><b>Watch:</b> {n['clips_deep']}. <b>Drill:</b> mirror pushes, alternating sides, with a depth
-        dot at his glove-side stopping spot. Side and first half of practice are the same thing in this session,
-        so recheck with alternating sides.</p>
+        <h3>Ask about his depth on the blocker side</h3>
+        <p>For the same look he plays {n['depth_in']:.0f} in closer to his goal line on the blocker side, worth
+        {n['side_cost']:.0f} in² of net per shot. Deeper on plays from below the goal line can be a choice.</p>
+        <p class="meta"><b>Watch:</b> {n['clips_deep']}. <b>If not:</b> mirror pushes with a depth dot at his
+        glove-side spot. Side and first half of practice are the same thing here.</p>
       </li>
     </ol>
   </section>
@@ -260,6 +277,7 @@ def html(n: dict) -> str:
       <ul>
         <li>Routes: {n['single_push']} of {n['n']} reps are one push, and his hip path is {pct(n['move_eff'])} direct.</li>
         <li>Squareness: shoulders a median {n['square_med']:.0f} degrees inside the shooter.</li>
+        <li>Patient: knees down at the release on {n['down_at_release']:.0f} of {n['n']} reps.</li>
         <li>No drop-off over the practice once shot side and mix are accounted for.</li>
       </ul>
     </div>
@@ -277,8 +295,7 @@ def html(n: dict) -> str:
 
 <footer>
   How it works: 3D goalie pose and puck tracking at 60 Hz. Net open is measured with a viewshed from the puck at
-  release; "set" means hips under 3 ft/s and within 1 degree of the angle line until the shot. One goalie, one
-  practice, one drill, no goal or save outcomes. Equipment sizes are assumed; rankings hold when they change by 20%.
+  release; "set" means hips under 3 ft/s and within 1 degree of the angle line until the shot. One goalie, one practice drill (no screens, rebounds or back door), no goal or save outcomes. Equipment sizes are assumed; rankings hold when they change by 20%.
   Full method and every rep: github.com/mtnnguyen/crease-gis.
   Data: Sport Performance Lab Open Data (CC BY-NC-SA 4.0), Stathletes Big Data Cup 2027. Not endorsed by SPL or Stathletes.
 </footer>

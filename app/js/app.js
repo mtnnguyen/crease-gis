@@ -30,6 +30,15 @@ function sessionLine() {
   $('session-line').textContent = `Goalie ${goalie ?? ''}, practice on ${date}. ${n} shots, all off a pass from behind the net.`;
 }
 
+// Net in square inches, said the way a coach would: against a blocker face (8 x 15 in).
+function blockers(in2) {
+  const b = in2 / 120;
+  if (b < 0.4) return 'less than half a blocker face';
+  if (b < 0.75) return 'about half a blocker face';
+  if (b < 1.25) return 'about a blocker face';
+  return `about ${(Math.round(b * 2) / 2).toString()} blocker faces`;
+}
+
 const pct = (k, n) => (n ? Math.round((k / n) * 100) : 0);
 
 // How each rep ended: set and on the line, set but off the line, or still moving.
@@ -105,7 +114,7 @@ function takeaways() {
     cards.push(`<article class="takeaway">
       <h2>${lateV > setV ? 'Being late costs him net' : 'Being late did not cost him net'}</h2>
       <p>${key === 'gap'
-        ? 'Extra net the shooter could see, compared with him standing in the ideal spot. The whole net is 3,456 sq in.'
+        ? 'Extra net the shooter could see, compared with him standing in the ideal spot. A blocker face (8 by 15 in) is 120 sq in.'
         : 'Average share of the net the shooter could see when the puck left the stick.'}</p>
       ${bars([
         ['Set in time', setV, `${Math.round(setV)}${unit}`, 'var(--good)'],
@@ -299,9 +308,9 @@ function verdicts(s) {
       <text class="sg-lab" x="14" y="60">Far post</text><text class="sg-lab" x="110" y="60" text-anchor="middle">On the line</text><text class="sg-lab" x="206" y="60" text-anchor="end">Near post</text>`;
     g.setAttribute('aria-label', spot.textContent);
     const notes = [];
-    if (off >= 0.25) notes.push(`Off the line toward the ${c > 0 ? 'near' : 'far'} post${c < 0 ? ', so he slid past it' : ''}.`);
+    if (off >= 0.25) notes.push(`Off the line toward the ${c > 0 ? 'near' : 'far'} post${c < 0 ? ', so he slid past it and left the short side open' : ''}.`);
     if (Number.isFinite(s.depth_err) && Math.abs(s.depth_err) >= 0.3) notes.push(`${Math.abs(s.depth_err).toFixed(1)} ft ${s.depth_err > 0 ? 'further out than' : 'deeper than'} his usual depth.`);
-    if (Number.isFinite(s.gap) && s.gap > 0.5) notes.push(`That gave away about ${Math.round((s.gap / 100) * 3456)} square inches of net.`);
+    if (Number.isFinite(s.gap) && s.gap > 0.5) notes.push(`That gave away ${blockers((s.gap / 100) * 3456)} of net (${Math.round((s.gap / 100) * 3456)} sq in).`);
     $('spot-note').textContent = notes.join(' ') || 'Right where he should be for this shot.';
   } else {
     spot.textContent = '—';
